@@ -204,7 +204,7 @@ const EAR_OPTIONS: { id: CharacterEarStyle; label: string }[] = [
   { id: 'none', label: 'None' },
   { id: 'rabbitLong', label: 'Rabbit Long' },
   { id: 'rabbitFloppy', label: 'Rabbit Floppy' },
-  { id: 'squirrelRound', label: 'Squirrel Round' },
+  { id: 'squirrelRound', label: 'Round (Bear / Squirrel)' },
   { id: 'catFoxTriangle', label: 'Fox / Cat Point' },
   { id: 'dogFloppy', label: 'Dog Floppy' },
   { id: 'horsePerked', label: 'Horse Perked' },
@@ -2990,6 +2990,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           {doc.innerEarEnabled !== false && (
                             <>
                               {renderSliderRow(
+                                'Inner Ear Size / Scale',
+                                doc.innerEarScale ?? 0.74,
+                                0.25,
+                                1.15,
+                                0.02,
+                                (val) => updateDoc((d) => ({ ...d, innerEarScale: val })),
+                                '×'
+                              )}
+                              {renderSliderRow(
                                 'Inner Ear Depth (Smooth Recess)',
                                 doc.innerEarDepth ?? 0.42,
                                 0.0,
@@ -4701,7 +4710,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                               'Coverage Density (Full Body)',
                               sc.density,
                               0.35,
-                              2.0,
+                              3.0,
                               0.05,
                               (val) => patchCoat({ density: val }),
                               '×'
@@ -4711,7 +4720,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                                 {renderSliderRow(
                                   sc.mode.startsWith('feathers') ? 'Feather Length' : 'Fur Length (Short ↔ Shaggy)',
                                   sc.furLength ?? 1.0,
-                                  0.35,
+                                  0.15,
                                   2.4,
                                   0.04,
                                   (val) => patchCoat({ furLength: val }),
@@ -4720,11 +4729,33 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                                 {renderSliderRow(
                                   sc.mode.startsWith('feathers') ? 'Vane Width & Quill Thickness' : 'Strand Thickness (Fine ↔ Thick Bear)',
                                   sc.furThickness ?? 1.0,
-                                  0.35,
+                                  0.15,
                                   2.4,
                                   0.04,
                                   (val) => patchCoat({ furThickness: val }),
                                   '×'
+                                )}
+                                {!sc.mode.startsWith('feathers') && (
+                                  <>
+                                    {renderSliderRow(
+                                      'Base Width (Thin Hair ↔ Wide Tuft)',
+                                      sc.furBaseWidth ?? 0.52,
+                                      0.1,
+                                      1.5,
+                                      0.04,
+                                      (val) => patchCoat({ furBaseWidth: val }),
+                                      '×'
+                                    )}
+                                    {renderSliderRow(
+                                      'Strand Spread (Clustered ↔ Full Cover)',
+                                      sc.furSpread ?? 0.88,
+                                      0.0,
+                                      1.5,
+                                      0.05,
+                                      (val) => patchCoat({ furSpread: val }),
+                                      '×'
+                                    )}
+                                  </>
                                 )}
                                 {renderSliderRow(
                                   'Overall Tuft Scale',
@@ -4805,38 +4836,56 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                               </div>
                               {renderSliderRow(
                                 sc.mode.startsWith('feathers') ? 'Head & Crown Feathers' : 'Head & Face Fur Length',
-                                sc.faceLengthScale ?? 0.48,
-                                0.1,
+                                sc.faceLengthScale ?? 0.46,
+                                0.0,
                                 1.4,
-                                0.04,
+                                0.02,
                                 (val) => patchCoat({ faceLengthScale: val }),
                                 '×'
                               )}
                               {renderSliderRow(
                                 sc.mode.startsWith('feathers') ? 'Head Feather Thickness' : 'Head & Face Strand Thickness',
-                                sc.faceThicknessScale ?? 0.65,
-                                0.25,
+                                sc.faceThicknessScale ?? 0.62,
+                                0.1,
                                 1.4,
                                 0.04,
                                 (val) => patchCoat({ faceThicknessScale: val }),
                                 '×'
                               )}
                               {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Head Feather Density' : 'Head & Face Coverage Density',
+                                sc.faceDensityScale ?? 1.45,
+                                0.25,
+                                3.0,
+                                0.05,
+                                (val) => patchCoat({ faceDensityScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
                                 'Ear Fur Length',
-                                sc.earFurLengthScale ?? 0.38,
+                                sc.earFurLengthScale ?? 0.26,
                                 0.0,
                                 1.5,
-                                0.03,
+                                0.02,
                                 (val) => patchCoat({ earFurLengthScale: val }),
                                 '×'
                               )}
                               {renderSliderRow(
                                 'Ear Strand Thickness',
-                                sc.earFurThicknessScale ?? 0.6,
-                                0.2,
+                                sc.earFurThicknessScale ?? 0.46,
+                                0.1,
                                 1.5,
                                 0.04,
                                 (val) => patchCoat({ earFurThicknessScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                'Ear Coverage Density',
+                                sc.earFurDensityScale ?? 1.15,
+                                0.2,
+                                3.0,
+                                0.05,
+                                (val) => patchCoat({ earFurDensityScale: val }),
                                 '×'
                               )}
                               <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer pt-0.5">
@@ -4865,6 +4914,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                                 '×'
                               )}
                               {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Body Plumage Coverage' : 'Neck & Torso Coverage Density',
+                                sc.torsoDensityScale ?? 1.25,
+                                0.2,
+                                3.0,
+                                0.05,
+                                (val) => patchCoat({ torsoDensityScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
                                 sc.mode.startsWith('feathers') ? 'Wing & Arm Feathers' : 'Arms, Hands & Legs Fur Length',
                                 sc.limbLengthScale ?? 0.92,
                                 0.25,
@@ -4874,12 +4932,30 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                                 '×'
                               )}
                               {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Wing & Arm Coverage' : 'Arms, Hands & Legs Coverage',
+                                sc.limbDensityScale ?? 1.2,
+                                0.2,
+                                3.0,
+                                0.05,
+                                (val) => patchCoat({ limbDensityScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
                                 sc.mode.startsWith('feathers') ? 'Tail Feathers' : 'Tail Fur Length',
                                 sc.tailLengthScale ?? 1.25,
                                 0.3,
                                 2.2,
                                 0.05,
                                 (val) => patchCoat({ tailLengthScale: val }),
+                                '×'
+                              )}
+                              {renderSliderRow(
+                                sc.mode.startsWith('feathers') ? 'Tail Feather Coverage' : 'Tail Coverage Density',
+                                sc.tailDensityScale ?? 1.25,
+                                0.2,
+                                3.0,
+                                0.05,
+                                (val) => patchCoat({ tailDensityScale: val }),
                                 '×'
                               )}
                             </div>
@@ -4913,6 +4989,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                                     1.8,
                                     0.05,
                                     (val) => patchCoat({ bellyFurLength: val }),
+                                    '×'
+                                  )}
+                                  {renderSliderRow(
+                                    'Belly Coverage Density',
+                                    sc.bellyFurDensity ?? 1.25,
+                                    0.2,
+                                    3.0,
+                                    0.05,
+                                    (val) => patchCoat({ bellyFurDensity: val }),
                                     '×'
                                   )}
                                 </div>
@@ -4970,9 +5055,9 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                                   )}
                                   {renderSliderRow(
                                     'Muzzle Coverage Density',
-                                    sc.muzzleFurDensity ?? 1.15,
-                                    0.3,
-                                    1.8,
+                                    sc.muzzleFurDensity ?? 1.4,
+                                    0.1,
+                                    3.0,
                                     0.05,
                                     (val) => patchCoat({ muzzleFurDensity: val }),
                                     '×'

@@ -3376,6 +3376,10 @@ export interface CharacterSurfaceCoatConfig {
   furLength?: number;
   /** Explicit strand width / thickness multiplier (0.35..2.4, default 1.0) */
   furThickness?: number;
+  /** Base width / taper control (0.10 = thin hair needles .. 1.50 = wide triangular tufts, default 0.52) */
+  furBaseWidth?: number;
+  /** Strand root spread/scatter across surface (0 = tight locks, 1.5 = wide seamless full coverage, default 0.85) */
+  furSpread?: number;
   /** Softness to Firmness flow control (0 = ultra-soft downward contour hug, 1 = firm fluffy outward stand) */
   furSoftness?: number;
   /** Custom root / undercoat color override (when useCustomBaseColor is true) */
@@ -3388,23 +3392,31 @@ export interface CharacterSurfaceCoatConfig {
   tipBlend?: number;
   /** Undercoat directional micro-strand texture contrast (0..1.5, default 1.0) */
   textureContrast?: number;
-  /** Regional length multiplier for Head & Face (0..1.6, default 0.52) */
+  /** Regional length multiplier for Head & Face (0..1.6, default 0.48) */
   faceLengthScale?: number;
-  /** Regional thickness multiplier for Head & Face (0.2..1.5, default 0.68) */
+  /** Regional thickness multiplier for Head & Face (0.1..1.5, default 0.65) */
   faceThicknessScale?: number;
+  /** Regional density multiplier for Head & Face (0.25..3.0, default 1.35) */
+  faceDensityScale?: number;
   /** Regional length multiplier for Neck, Chest, Belly & Hips (0.2..2.0, default 1.05) */
   torsoLengthScale?: number;
+  /** Regional density multiplier for Neck & Torso (0.2..3.0, default 1.2) */
+  torsoDensityScale?: number;
   /** Regional length multiplier for Arms, Hands, Legs & Paws (0.2..2.0, default 0.92) */
   limbLengthScale?: number;
+  /** Regional density multiplier for Arms, Hands, Legs & Paws (0.2..3.0, default 1.15) */
+  limbDensityScale?: number;
   /** Regional length multiplier for Tail (0.2..2.2, default 1.25) */
   tailLengthScale?: number;
+  /** Regional density multiplier for Tail (0.2..3.0, default 1.25) */
+  tailDensityScale?: number;
   /** Dedicated Muzzle / Snout fur toggle (default true) */
   muzzleFurEnabled?: boolean;
   /** Dedicated Muzzle fur length multiplier (0.1..1.5, default 0.36) */
   muzzleFurLength?: number;
   /** Dedicated Muzzle fur thickness multiplier (0.2..1.6, default 0.58) */
   muzzleFurThickness?: number;
-  /** Dedicated Muzzle fur density multiplier (0.2..1.8, default 1.1) */
+  /** Dedicated Muzzle fur density multiplier (0.1..3.0, default 1.35) */
   muzzleFurDensity?: number;
   /** Dedicated Muzzle fur tip/highlight color override */
   muzzleFurColor?: string;
@@ -3414,10 +3426,14 @@ export interface CharacterSurfaceCoatConfig {
   bellyFurEnabled?: boolean;
   /** Dedicated Belly pad fur length multiplier (0..2.0, default 1.0) */
   bellyFurLength?: number;
-  /** Dedicated Ear fur length multiplier to keep ears neat (0..1.5, default 0.38) */
+  /** Dedicated Belly pad fur density multiplier (0.2..3.0, default 1.2) */
+  bellyFurDensity?: number;
+  /** Dedicated Ear fur length multiplier to keep ears neat (0..1.5, default 0.28) */
   earFurLengthScale?: number;
-  /** Dedicated Ear fur thickness multiplier (0.2..1.5, default 0.6) */
+  /** Dedicated Ear fur thickness multiplier (0.1..1.5, default 0.5) */
   earFurThicknessScale?: number;
+  /** Dedicated Ear fur density multiplier (0.2..3.0, default 1.1) */
+  earFurDensityScale?: number;
   /** Dedicated Inner ear fur toggle (default false - bare/smooth inner ear) */
   innerEarFurEnabled?: boolean;
 }
@@ -3589,6 +3605,8 @@ export interface CharacterMakerDoc {
   earTilt: number;
   earColor: string;
   innerEarEnabled?: boolean;
+  /** Inner ear size multiplier relative to the outer ear (0.25..1.15, default 0.74) */
+  innerEarScale?: number;
   /** 0 = flush inner ear pad, 1 = deep smooth recessed cavity (default 0.42) */
   innerEarDepth?: number;
   /** Inner ear color (e.g. pinkish, peach, cream, #F9A8D4 or user custom) */

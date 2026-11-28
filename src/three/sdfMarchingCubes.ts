@@ -578,11 +578,12 @@ export class SdfFieldEvaluator {
       if (dx * dx + dy * dy + dz * dz > 0.65) continue;
 
       const res = evalPrimitiveDist(s, px, py, pz);
-      const carvedDist = Math.abs(res.d);
-      if (carvedDist < minD + (s.blendScale * 0.04)) {
+      // res.d <= 0 inside the carved cavity, near 0 on the carved wall
+      const outsideDist = Math.max(0, res.d);
+      const carveReach = Math.max(0.014, s.blendScale * 0.055);
+      if (outsideDist < carveReach) {
         if (s.r !== 0 || s.g !== 0 || s.b !== 0) {
-          const delta = Math.max(0, carvedDist - minD);
-          const cw = Math.exp(-delta * sharpnessColor / Math.max(0.35, s.blendScale)) * 2.2;
+          const cw = Math.exp(-outsideDist / Math.max(0.006, s.blendScale * 0.024)) * 5.5 * Math.max(0.2, cWeightSum);
           if (cw > 1e-4) {
             rAcc += s.r * cw;
             gAcc += s.g * cw;
@@ -590,8 +591,12 @@ export class SdfFieldEvaluator {
             cWeightSum += cw;
           }
         }
-        if (outPartWeights && s.seamSlot >= 0 && carvedDist < seamMinD[s.seamSlot]) {
-          seamMinD[s.seamSlot] = carvedDist;
+        // Negative bias ensures carved inner-ear/cavity seamZone wins over the outer primitive's negative interior distance
+        if (outPartWeights && s.seamSlot >= 0) {
+          const effCarveD = outsideDist - 0.035;
+          if (effCarveD < seamMinD[s.seamSlot]) {
+            seamMinD[s.seamSlot] = effCarveD;
+          }
         }
       }
     }
@@ -672,6 +677,10 @@ export class SdfFieldEvaluator {
       for (let s = 0; s < slotCount; s++) {
         let sd = seamMinD[s];
         if (sd > 20) continue;
+        // Clamp interior add-primitive distances to >= -0.012 so carved cavity sub-primitives (-0.035) cleanly claim their recess zone
+        if (this.seamZoneBySlot[s] !== 89 && sd < -0.012) {
+          sd = -0.012;
+        }
         const sPart = this.seamPartIdxBySlot[s];
         if ((sPart === 1 || sPart === 2) && sd < 0.025) {
           sd -= 0.016;
@@ -787,6 +796,11 @@ export function polygonizeSdfToGeometry(
   if (bounds.isEmpty()) {
     bounds.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1.5, 0.5));
   }
+  // Mirror-symmetric X bounds & odd nx guarantee exact left/right symmetry on ears, limbs & face
+  const maxAbsX = Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x), 0.25);
+  bounds.min.x = -maxAbsX;
+  bounds.max.x = maxAbsX;
+
   const size = new THREE.Vector3();
   bounds.getSize(size);
   const maxDim = Math.max(0.25, size.x, size.y, size.z);
@@ -799,11 +813,12 @@ export function polygonizeSdfToGeometry(
   const maxSpan = Math.max(size.x, size.y, size.z);
   const cellSize = maxSpan / res;
 
-  const nx = Math.max(8, Math.ceil(size.x / cellSize) + 2);
+  let nx = Math.max(9, Math.ceil(size.x / cellSize) + 2);
+  if (nx % 2 === 0) nx += 1;
   const ny = Math.max(8, Math.ceil(size.y / cellSize) + 2);
   const nz = Math.max(8, Math.ceil(size.z / cellSize) + 2);
 
-  const originX = bounds.min.x - cellSize * 0.5;
+  const originX = -((nx - 1) * 0.5) * cellSize;
   const originY = bounds.min.y - cellSize * 0.5;
   const originZ = bounds.min.z - cellSize * 0.5;
 

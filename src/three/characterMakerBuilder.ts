@@ -866,26 +866,34 @@ export function createDefaultSurfaceCoat(): CharacterSurfaceCoatConfig {
     tipColor: '#FDE68A',
     furLength: 1.0,
     furThickness: 1.0,
+    furBaseWidth: 0.52,
+    furSpread: 0.88,
     furSoftness: 0.36,
     baseColor: '#854D27',
     useCustomBaseColor: false,
     tipBlend: 0.62,
     textureContrast: 1.0,
-    faceLengthScale: 0.48,
-    faceThicknessScale: 0.65,
+    faceLengthScale: 0.46,
+    faceThicknessScale: 0.62,
+    faceDensityScale: 1.45,
     torsoLengthScale: 1.05,
+    torsoDensityScale: 1.25,
     limbLengthScale: 0.92,
+    limbDensityScale: 1.2,
     tailLengthScale: 1.25,
+    tailDensityScale: 1.25,
     muzzleFurEnabled: true,
-    muzzleFurLength: 0.34,
-    muzzleFurThickness: 0.56,
-    muzzleFurDensity: 1.15,
+    muzzleFurLength: 0.30,
+    muzzleFurThickness: 0.52,
+    muzzleFurDensity: 1.4,
     muzzleFurColor: '#FFF7ED',
     useMuzzleFurColor: false,
     bellyFurEnabled: true,
     bellyFurLength: 1.0,
-    earFurLengthScale: 0.38,
-    earFurThicknessScale: 0.6,
+    bellyFurDensity: 1.25,
+    earFurLengthScale: 0.26,
+    earFurThicknessScale: 0.46,
+    earFurDensityScale: 1.15,
     innerEarFurEnabled: false,
   };
 }
@@ -915,20 +923,25 @@ export function createFurArchetypePreset(
         scaleSize: 0.85,
         furLength: 0.68,
         furThickness: 0.62,
-        furSoftness: 0.22,
+        furBaseWidth: 0.42,
+        furSoftness: 0.24,
         clumpiness: 0.18,
         tipColor: '#FFFFFF',
         tipBlend: 0.52,
         textureContrast: 0.85,
-        faceLengthScale: 0.42,
-        faceThicknessScale: 0.56,
+        faceLengthScale: 0.40,
+        faceThicknessScale: 0.54,
+        faceDensityScale: 1.35,
         torsoLengthScale: 0.95,
         limbLengthScale: 0.82,
         tailLengthScale: 1.35,
         muzzleFurEnabled: true,
-        muzzleFurLength: 0.26,
-        muzzleFurThickness: 0.48,
-        muzzleFurDensity: 1.35,
+        muzzleFurLength: 0.24,
+        muzzleFurThickness: 0.45,
+        muzzleFurDensity: 1.4,
+        earFurLengthScale: 0.24,
+        earFurThicknessScale: 0.42,
+        earFurDensityScale: 1.0,
       };
     case 'fineSquirrel':
       return {
@@ -939,20 +952,25 @@ export function createFurArchetypePreset(
         scaleSize: 0.92,
         furLength: 0.78,
         furThickness: 0.72,
+        furBaseWidth: 0.46,
         furSoftness: 0.28,
         clumpiness: 0.28,
         tipColor: '#FDE6C4',
         tipBlend: 0.58,
         textureContrast: 0.95,
-        faceLengthScale: 0.44,
-        faceThicknessScale: 0.6,
+        faceLengthScale: 0.42,
+        faceThicknessScale: 0.58,
+        faceDensityScale: 1.3,
         torsoLengthScale: 1.0,
         limbLengthScale: 0.86,
         tailLengthScale: 1.55,
         muzzleFurEnabled: true,
-        muzzleFurLength: 0.28,
-        muzzleFurThickness: 0.52,
-        muzzleFurDensity: 1.25,
+        muzzleFurLength: 0.26,
+        muzzleFurThickness: 0.50,
+        muzzleFurDensity: 1.3,
+        earFurLengthScale: 0.28,
+        earFurThicknessScale: 0.48,
+        earFurDensityScale: 1.1,
       };
     case 'fluffyFox':
       return {
@@ -963,68 +981,89 @@ export function createFurArchetypePreset(
         scaleSize: 1.05,
         furLength: 1.12,
         furThickness: 0.96,
+        furBaseWidth: 0.54,
         furSoftness: 0.42,
         clumpiness: 0.48,
         tipColor: '#FFF3E6',
         tipBlend: 0.65,
         textureContrast: 1.05,
-        faceLengthScale: 0.5,
-        faceThicknessScale: 0.68,
+        faceLengthScale: 0.46,
+        faceThicknessScale: 0.64,
+        faceDensityScale: 1.3,
         torsoLengthScale: 1.15,
         limbLengthScale: 0.94,
         tailLengthScale: 1.6,
         muzzleFurEnabled: true,
-        muzzleFurLength: 0.34,
-        muzzleFurThickness: 0.58,
-        muzzleFurDensity: 1.15,
+        muzzleFurLength: 0.30,
+        muzzleFurThickness: 0.54,
+        muzzleFurDensity: 1.2,
+        earFurLengthScale: 0.30,
+        earFurThicknessScale: 0.50,
+        earFurDensityScale: 1.05,
       };
     case 'shaggyBear':
       return {
         ...base,
         mode: 'furThickBear',
-        intensity: 0.92,
-        density: 1.3,
-        scaleSize: 1.22,
-        furLength: 1.32,
-        furThickness: 1.42,
-        furSoftness: 0.58,
-        clumpiness: 0.74,
+        intensity: 0.9,
+        density: 1.52,
+        scaleSize: 1.08,
+        furLength: 1.08,
+        furThickness: 0.98,
+        furBaseWidth: 0.48,
+        furSpread: 0.96,
+        furSoftness: 0.46,
+        clumpiness: 0.52,
         tipColor: '#D6A87C',
         tipBlend: 0.56,
-        textureContrast: 1.25,
-        faceLengthScale: 0.56,
-        faceThicknessScale: 0.82,
-        torsoLengthScale: 1.25,
-        limbLengthScale: 1.12,
-        tailLengthScale: 1.15,
+        textureContrast: 1.15,
+        faceLengthScale: 0.40,
+        faceThicknessScale: 0.56,
+        faceDensityScale: 1.65,
+        torsoLengthScale: 1.18,
+        torsoDensityScale: 1.38,
+        limbLengthScale: 1.04,
+        limbDensityScale: 1.28,
+        tailLengthScale: 1.1,
+        tailDensityScale: 1.3,
         muzzleFurEnabled: true,
-        muzzleFurLength: 0.42,
-        muzzleFurThickness: 0.74,
-        muzzleFurDensity: 1.15,
+        muzzleFurLength: 0.26,
+        muzzleFurThickness: 0.48,
+        muzzleFurDensity: 1.5,
+        bellyFurDensity: 1.32,
+        earFurLengthScale: 0.22,
+        earFurThicknessScale: 0.42,
+        earFurDensityScale: 1.2,
+        innerEarFurEnabled: false,
       };
     case 'sleekCat':
       return {
         ...base,
         mode: 'furShort',
         intensity: 0.68,
-        density: 1.3,
+        density: 1.32,
         scaleSize: 0.88,
         furLength: 0.72,
         furThickness: 0.74,
-        furSoftness: 0.16,
+        furBaseWidth: 0.44,
+        furSoftness: 0.20,
         clumpiness: 0.22,
         tipColor: currentTipColor,
         tipBlend: 0.48,
         textureContrast: 0.9,
-        faceLengthScale: 0.42,
-        faceThicknessScale: 0.58,
+        faceLengthScale: 0.40,
+        faceThicknessScale: 0.55,
+        faceDensityScale: 1.3,
         torsoLengthScale: 0.92,
         limbLengthScale: 0.85,
         tailLengthScale: 1.1,
         muzzleFurEnabled: true,
-        muzzleFurLength: 0.25,
-        muzzleFurThickness: 0.48,
-        muzzleFurDensity: 1.2,
+        muzzleFurLength: 0.24,
+        muzzleFurThickness: 0.46,
+        muzzleFurDensity: 1.25,
+        earFurLengthScale: 0.24,
+        earFurThicknessScale: 0.45,
+        earFurDensityScale: 1.0,
       };
     case 'avianBluebird':
       return {
@@ -1035,6 +1074,7 @@ export function createFurArchetypePreset(
         scaleSize: 1.15,
         furLength: 0.92,
         furThickness: 1.35,
+        furBaseWidth: 0.85,
         furSoftness: 0.16,
         clumpiness: 0.35,
         tipColor: currentTipColor || '#93C5FD',
@@ -1042,14 +1082,16 @@ export function createFurArchetypePreset(
         textureContrast: 1.15,
         faceLengthScale: 0.44,
         faceThicknessScale: 0.68,
+        faceDensityScale: 1.2,
         torsoLengthScale: 1.05,
         limbLengthScale: 1.18,
         tailLengthScale: 1.35,
         muzzleFurEnabled: false,
         bellyFurEnabled: true,
         bellyFurLength: 0.9,
-        earFurLengthScale: 0.3,
-        earFurThicknessScale: 0.5,
+        earFurLengthScale: 0.25,
+        earFurThicknessScale: 0.48,
+        earFurDensityScale: 0.9,
         innerEarFurEnabled: false,
       };
     case 'plushDowny':
@@ -1061,6 +1103,7 @@ export function createFurArchetypePreset(
         scaleSize: 1.05,
         furLength: 0.86,
         furThickness: 1.25,
+        furBaseWidth: 0.78,
         furSoftness: 0.32,
         clumpiness: 0.42,
         tipColor: currentTipColor || '#FEF3C7',
@@ -1068,14 +1111,16 @@ export function createFurArchetypePreset(
         textureContrast: 1.0,
         faceLengthScale: 0.46,
         faceThicknessScale: 0.72,
+        faceDensityScale: 1.2,
         torsoLengthScale: 1.1,
         limbLengthScale: 1.08,
         tailLengthScale: 1.25,
         muzzleFurEnabled: false,
         bellyFurEnabled: true,
         bellyFurLength: 1.0,
-        earFurLengthScale: 0.3,
-        earFurThicknessScale: 0.5,
+        earFurLengthScale: 0.25,
+        earFurThicknessScale: 0.48,
+        earFurDensityScale: 0.9,
         innerEarFurEnabled: false,
       };
     case 'woollyMammoth':
@@ -1084,24 +1129,29 @@ export function createFurArchetypePreset(
         ...base,
         mode: 'furClumped',
         intensity: 0.96,
-        density: 1.35,
-        scaleSize: 1.35,
-        furLength: 1.55,
-        furThickness: 1.5,
-        furSoftness: 0.64,
-        clumpiness: 0.82,
+        density: 1.38,
+        scaleSize: 1.30,
+        furLength: 1.48,
+        furThickness: 1.36,
+        furBaseWidth: 0.62,
+        furSoftness: 0.62,
+        clumpiness: 0.78,
         tipColor: currentTipColor,
         tipBlend: 0.68,
         textureContrast: 1.3,
-        faceLengthScale: 0.62,
-        faceThicknessScale: 0.88,
-        torsoLengthScale: 1.38,
-        limbLengthScale: 1.2,
-        tailLengthScale: 1.35,
+        faceLengthScale: 0.54,
+        faceThicknessScale: 0.76,
+        faceDensityScale: 1.3,
+        torsoLengthScale: 1.35,
+        limbLengthScale: 1.18,
+        tailLengthScale: 1.3,
         muzzleFurEnabled: true,
-        muzzleFurLength: 0.48,
-        muzzleFurThickness: 0.78,
-        muzzleFurDensity: 1.1,
+        muzzleFurLength: 0.40,
+        muzzleFurThickness: 0.68,
+        muzzleFurDensity: 1.2,
+        earFurLengthScale: 0.34,
+        earFurThicknessScale: 0.58,
+        earFurDensityScale: 1.1,
       };
   }
 }
@@ -1490,6 +1540,7 @@ export function createDefaultCharacterDoc(): CharacterMakerDoc {
     earTilt: 0.15,
     earColor: '#F3C7A4',
     innerEarEnabled: true,
+    innerEarScale: 0.74,
     innerEarDepth: 0.42,
     innerEarColor: '#F9A8D4',
 
@@ -2211,6 +2262,7 @@ export const CHARACTER_PRESETS: CharacterPresetInfo[] = [
         snoutColor: '#FEF3C7',
         muzzle: createMuzzlePreset('bearBroad', '#FEF3C7'),
         innerEarEnabled: true,
+        innerEarScale: 0.68,
         innerEarDepth: 0.42,
         innerEarColor: '#FDE68A',
         noseStyle: 'oval',
@@ -4761,10 +4813,156 @@ function buildLayeredHairGroup(
   return rootGroup;
 }
 
+interface ExtraFurHostGeo {
+  geometry: THREE.BufferGeometry;
+  boneIndex: number;
+  worldMatrix: THREE.Matrix4;
+  seamZones: Int16Array;
+  earCenterWorld?: THREE.Vector3;
+}
+
+/**
+ * Builds high-resolution sculpted round bear/squirrel ear geometry with a crisp smooth concave
+ * inner ear dish and plush rounded outer rim — zero Marching Cubes asymmetry or voxel dents.
+ */
+function buildSculptedRoundEarGeometry(
+  eScale: number,
+  earColorHex: string,
+  innerEarColorHex: string,
+  hasInnerEar: boolean,
+  innerDepth: number,
+  innerScale: number,
+  coat: CharacterSurfaceCoatConfig
+): { geometry: THREE.BufferGeometry; seamZones: Int16Array } {
+  const radialSegs = 40;
+  const ringSegs = 20;
+  const rx = 0.056 * eScale;
+  const ry = 0.060 * eScale;
+  const backThick = 0.024 * eScale;
+  const rimPeakZ = 0.011 * eScale;
+  const dishDepth = hasInnerEar ? (0.004 + innerDepth * 0.017) * eScale : 0;
+  const iScale = THREE.MathUtils.clamp(innerScale, 0.25, 1.15);
+  const tInnerEdge = THREE.MathUtils.clamp(0.41 * iScale, 0.08, 0.46);
+
+  const earCol = new THREE.Color(earColorHex);
+  const inCol = new THREE.Color(innerEarColorHex);
+  const tmpC = new THREE.Color();
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const furCovers: number[] = [];
+  const seamZonesArr: number[] = [];
+  const indices: number[] = [];
+
+  const isFurCoat = coat.mode.startsWith('fur') || coat.mode.startsWith('feathers');
+
+  for (let ri = 0; ri <= ringSegs; ri++) {
+    const t = ri / ringSegs; // 0 = front center, 0.48 = outer rim crest, 1.0 = back center
+    let rFrac = 0;
+    let zVal = 0;
+    if (t <= 0.48) {
+      const u = t / 0.48;
+      rFrac = Math.sin(u * Math.PI * 0.5);
+      if (hasInnerEar && innerDepth > 0.02) {
+        if (t < tInnerEdge) {
+          const uIn = t / tInnerEdge;
+          const cup = Math.pow(Math.cos(uIn * Math.PI * 0.5), 1.35);
+          zVal = rimPeakZ - dishDepth * cup;
+        } else {
+          const rimT = THREE.MathUtils.smoothstep(t, tInnerEdge, 0.48);
+          zVal = rimPeakZ - 0.005 * eScale * rimT;
+        }
+      } else {
+        zVal = (rimPeakZ + 0.006 * eScale) * Math.cos(u * Math.PI * 0.5);
+      }
+    } else {
+      const u = (t - 0.48) / 0.52;
+      rFrac = Math.cos(u * Math.PI * 0.5);
+      const startZ = hasInnerEar && innerDepth > 0.02 ? rimPeakZ - 0.005 * eScale : 0;
+      zVal = startZ * Math.cos(u * Math.PI * 0.5) - backThick * Math.sin(u * Math.PI * 0.5);
+    }
+
+    const isInner = hasInnerEar && t < tInnerEdge;
+    const colorBlend = hasInnerEar
+      ? THREE.MathUtils.smoothstep(t, tInnerEdge * 0.78, tInnerEdge * 1.02)
+      : 1.0;
+    tmpC.copy(inCol).lerp(earCol, colorBlend);
+
+    const coverVal = !isFurCoat
+      ? 0.0
+      : isInner && !coat.innerEarFurEnabled
+        ? 0.0
+        : isInner
+          ? 0.45
+          : 1.0;
+    const sz = isInner ? 89 : 88;
+
+    for (let ai = 0; ai <= radialSegs; ai++) {
+      const theta = (ai / radialSegs) * Math.PI * 2;
+      const sinT = Math.sin(theta);
+      const cosT = Math.cos(theta);
+      // Organic slightly pear-rounded bear/squirrel ear silhouette (broader upper lobe, snugger base)
+      const widthMod = 1.0 + 0.07 * sinT - 0.04 * (1 - Math.abs(cosT)) * (sinT < 0 ? 1 : 0);
+      const heightMod = 1.0 + 0.05 * sinT;
+      const vx = cosT * rx * rFrac * widthMod;
+      const vy = sinT * ry * rFrac * heightMod;
+
+      positions.push(vx, vy, zVal);
+      uvs.push(ai / radialSegs, t);
+      colors.push(tmpC.r, tmpC.g, tmpC.b);
+      furCovers.push(coverVal);
+      seamZonesArr.push(sz);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let ri = 0; ri < ringSegs; ri++) {
+    for (let ai = 0; ai < radialSegs; ai++) {
+      const a = ri * stride + ai;
+      const b = a + 1;
+      const c = (ri + 1) * stride + ai;
+      const d = c + 1;
+      indices.push(a, d, b, a, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('aFurCover', new THREE.Float32BufferAttribute(furCovers, 1));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  // Fix pole & 360-degree UV seam normals so center dish and back are silky smooth
+  const normAttr = geometry.attributes.normal as THREE.BufferAttribute;
+  for (let ai = 0; ai <= radialSegs; ai++) {
+    normAttr.setXYZ(ai, 0, 0, 1);
+    normAttr.setXYZ(ringSegs * stride + ai, 0, 0, -1);
+  }
+  for (let ri = 1; ri < ringSegs; ri++) {
+    const i0 = ri * stride;
+    const i1 = ri * stride + radialSegs;
+    const nx = (normAttr.getX(i0) + normAttr.getX(i1)) * 0.5;
+    const ny = (normAttr.getY(i0) + normAttr.getY(i1)) * 0.5;
+    const nz = (normAttr.getZ(i0) + normAttr.getZ(i1)) * 0.5;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    normAttr.setXYZ(i0, nx / nLen, ny / nLen, nz / nLen);
+    normAttr.setXYZ(i1, nx / nLen, ny / nLen, nz / nLen);
+  }
+  normAttr.needsUpdate = true;
+
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+
+  return { geometry, seamZones: new Int16Array(seamZonesArr) };
+}
+
 /**
  * Builds grass-style curved V-fold 3D fur tuft clusters that follow the downward anatomical contour
- * of each body part (head, muzzle, neck, torso, arms/hands, legs/feet, tail) as a single bone-skinned
- * SkinnedMesh, plus raised 3D scale shingles and dorsal spikes/quills.
+ * of each body part (head, muzzle, neck, torso, arms/hands, legs/feet, tail, outer ears) as a
+ * single bone-skinned SkinnedMesh, plus raised 3D scale shingles and dorsal spikes/quills.
  */
 function buildSurfaceCoatAndSpikes(
   root: THREE.Group,
@@ -4784,8 +4982,12 @@ function buildSurfaceCoatAndSpikes(
     hasMuzzle: boolean;
     muzzleEndPt: THREE.Vector3;
     eyeCenterZ?: number;
+    mouthAnchorY?: number;
+    earCenters?: THREE.Vector3[];
+    earRadius?: number;
   },
-  seamZones?: Int16Array
+  seamZones?: Int16Array,
+  extraFurHosts?: ExtraFurHostGeo[]
 ): void {
   const wantCoat = coat.mode !== 'none' && coat.intensity > 0.05;
   const wantSpikes = spikes.enabled;
@@ -4809,7 +5011,6 @@ function buildSurfaceCoatAndSpikes(
   const boneWorldInv = bones.map((b) => new THREE.Matrix4().copy(b.matrixWorld).invert());
 
   // Precompute downward anatomical bone flow direction for every bone in the rig
-  // (Top-to-bottom along arms->hands, torso/neck->hips, legs->feet, tail base->tail tip)
   const boneIndexByName = new Map<string, number>();
   bones.forEach((b, idx) => boneIndexByName.set(b.name, idx));
 
@@ -4907,63 +5108,71 @@ function buildSurfaceCoatAndSpikes(
   // ---- 1A. GRASS-STYLE CONTOUR-FLOWING SKINNED 3D FUR & FEATHER COAT ----
   if (wantCoat && (coat.mode.startsWith('fur') || coat.mode.startsWith('feathers')) && indexAttr && skinWAttr) {
     const isFeathers = coat.mode.startsWith('feathers');
-    const isAvian = coat.mode === 'feathersAvian';
     const isFine = coat.mode === 'furFine';
     const isShort = coat.mode === 'furShort';
     const isLong = coat.mode === 'furLong';
     const isBear = coat.mode === 'furThickBear';
     const isClumped = coat.mode === 'furClumped' || isBear;
 
-    const densityMult = THREE.MathUtils.clamp(coat.density, 0.25, 2.0);
+    const densityMult = THREE.MathUtils.clamp(coat.density, 0.25, 3.0);
     const scaleSize = THREE.MathUtils.clamp(coat.scaleSize, 0.4, 2.2);
-    const furLenMult = THREE.MathUtils.clamp(coat.furLength ?? 1.0, 0.08, 2.4);
+    const furLenMult = THREE.MathUtils.clamp(coat.furLength ?? 1.0, 0.04, 2.4);
     const furThickMult = THREE.MathUtils.clamp(coat.furThickness ?? 1.0, 0.08, 2.4);
+    const furBaseWidthMult = THREE.MathUtils.clamp(coat.furBaseWidth ?? 0.52, 0.1, 1.5);
+    const furSpread = THREE.MathUtils.clamp(coat.furSpread ?? 0.88, 0.0, 1.5);
     // Softness (0 = sleek downward contour hug, 1 = firm fluffy outward lift)
     const firmness = THREE.MathUtils.clamp(coat.furSoftness ?? 0.36, 0, 1);
     const clumpiness = THREE.MathUtils.clamp(coat.clumpiness ?? 0.45, 0, 1);
     const tipBlend = THREE.MathUtils.clamp(coat.tipBlend ?? 0.62, 0, 1);
 
-    const faceLenScale = THREE.MathUtils.clamp(coat.faceLengthScale ?? 0.48, 0.05, 1.6);
-    const faceThickScale = THREE.MathUtils.clamp(coat.faceThicknessScale ?? 0.65, 0.1, 1.5);
+    const faceLenScale = THREE.MathUtils.clamp(coat.faceLengthScale ?? 0.46, 0.0, 1.6);
+    const faceThickScale = THREE.MathUtils.clamp(coat.faceThicknessScale ?? 0.62, 0.1, 1.5);
+    const faceDensityScale = THREE.MathUtils.clamp(coat.faceDensityScale ?? 1.45, 0.25, 3.0);
     const torsoLenScale = THREE.MathUtils.clamp(coat.torsoLengthScale ?? 1.05, 0.2, 2.0);
+    const torsoDensScale = THREE.MathUtils.clamp(coat.torsoDensityScale ?? 1.25, 0.2, 3.0);
     const limbLenScale = THREE.MathUtils.clamp(coat.limbLengthScale ?? 0.92, 0.2, 2.0);
+    const limbDensScale = THREE.MathUtils.clamp(coat.limbDensityScale ?? 1.2, 0.2, 3.0);
     const tailLenScale = THREE.MathUtils.clamp(coat.tailLengthScale ?? 1.25, 0.2, 2.2);
+    const tailDensScale = THREE.MathUtils.clamp(coat.tailDensityScale ?? 1.25, 0.2, 3.0);
+    const bellyDensScale = THREE.MathUtils.clamp(coat.bellyFurDensity ?? 1.25, 0.2, 3.0);
 
-    const muzzleEnabled = coat.muzzleFurEnabled !== false && (coat.muzzleFurLength ?? 0.34) > 0.03;
-    const muzzleLenScale = THREE.MathUtils.clamp(coat.muzzleFurLength ?? 0.34, 0.0, 1.5);
-    const muzzleThickScale = THREE.MathUtils.clamp(coat.muzzleFurThickness ?? 0.56, 0.08, 1.6);
-    const muzzleDensityScale = THREE.MathUtils.clamp(coat.muzzleFurDensity ?? 1.15, 0.1, 1.8);
+    const earLenScale = THREE.MathUtils.clamp(coat.earFurLengthScale ?? 0.26, 0.0, 1.5);
+    const earThickScale = THREE.MathUtils.clamp(coat.earFurThicknessScale ?? 0.46, 0.1, 1.5);
+    const earDensityScale = THREE.MathUtils.clamp(coat.earFurDensityScale ?? 1.15, 0.2, 3.0);
 
-    // Mode base dimensions (slenderized for silky even ribbon strands with needle tips)
+    const muzzleEnabled = coat.muzzleFurEnabled !== false && (coat.muzzleFurLength ?? 0.30) > 0.02;
+    const muzzleLenScale = THREE.MathUtils.clamp(coat.muzzleFurLength ?? 0.30, 0.0, 1.5);
+    const muzzleThickScale = THREE.MathUtils.clamp(coat.muzzleFurThickness ?? 0.52, 0.08, 1.6);
+    const muzzleDensityScale = THREE.MathUtils.clamp(coat.muzzleFurDensity ?? 1.4, 0.1, 3.0);
+
+    // Mode base dimensions (slenderized silky strands with fine needle tips)
     const baseModeLen = isFine
-      ? 0.034
+      ? 0.032
       : isShort
-      ? 0.048
+      ? 0.044
       : isLong
-      ? 0.084
+      ? 0.078
       : isBear
-      ? 0.096
+      ? 0.082
       : isFeathers
-      ? 0.068
-      : 0.072;
+      ? 0.066
+      : 0.068;
     const baseModeWidth = isFine
-      ? 0.008
+      ? 0.0075
       : isShort
-      ? 0.011
+      ? 0.0095
       : isLong
-      ? 0.015
+      ? 0.013
       : isBear
-      ? 0.018
+      ? 0.015
       : isFeathers
       ? 0.034
-      : 0.014;
+      : 0.012;
 
     const masterLen =
-      baseModeLen * scaleSize * furLenMult * (0.55 + THREE.MathUtils.clamp(coat.intensity, 0.1, 1) * 0.6);
+      baseModeLen * scaleSize * furLenMult * (0.55 + THREE.MathUtils.clamp(coat.intensity, 0.1, 1) * 0.55);
     const masterWidth = baseModeWidth * scaleSize * furThickMult;
 
-    // Multi-blade templates:
-    // Feathers: 4 broad aerodynamic contour shingles with sleek imbrication
     const featherBladeSpecs: {
       offX: number;
       splayX: number;
@@ -4978,7 +5187,7 @@ function buildSurfaceCoatAndSpikes(
       { offX: 0.28, splayX: 0.25, hScale: 1.06, wScale: 1.35, archN: 0.08, isUndercoat: false },
     ];
 
-    // Fur: 5 plush overlapping strands (2 undercoat fill cards + 3 sculpted guard ribbon strands)
+    // Fur: 4 cohesive sculpted strands per cluster (1 soft under-lock + 3 sleek tapered guard hairs)
     const furBladeSpecs: {
       offX: number;
       splayX: number;
@@ -4987,15 +5196,14 @@ function buildSurfaceCoatAndSpikes(
       archN: number;
       isUndercoat: boolean;
     }[] = [
-      { offX: -0.42, splayX: -0.55, hScale: 0.82, wScale: 1.12, archN: 0.02, isUndercoat: true },
-      { offX: 0.42, splayX: 0.55, hScale: 0.82, wScale: 1.12, archN: 0.02, isUndercoat: true },
-      { offX: -0.65, splayX: -0.85, hScale: 0.95, wScale: 0.72, archN: 0.14, isUndercoat: false },
-      { offX: 0.0, splayX: 0.0, hScale: 1.08, wScale: 0.76, archN: 0.18, isUndercoat: false },
-      { offX: 0.65, splayX: 0.85, hScale: 0.98, wScale: 0.72, archN: 0.14, isUndercoat: false },
+      { offX: 0.0, splayX: 0.0, hScale: 0.82, wScale: 1.05, archN: 0.04, isUndercoat: true },
+      { offX: -0.45, splayX: -0.62, hScale: 0.96, wScale: 0.68, archN: 0.14, isUndercoat: false },
+      { offX: 0.0, splayX: 0.08, hScale: 1.08, wScale: 0.72, archN: 0.18, isUndercoat: false },
+      { offX: 0.45, splayX: 0.62, hScale: 0.98, wScale: 0.68, archN: 0.14, isUndercoat: false },
     ];
     const bladeSpecs = isFeathers ? featherBladeSpecs : furBladeSpecs;
 
-    // Eye & Nose exclusion zones in world space so fur never pokes into eyeballs or nostrils
+    // Eye, Nose, Mouth & Ear exclusion / framing zones in world space
     const eyeSp = eyeInfo?.eyeSpacing ?? 0.076;
     const eyeY = headCenterY + (eyeInfo?.eyeHeight ?? 0.03);
     const eyeR = Math.max(0.032, (eyeInfo?.eyeRadius ?? 0.045) * 1.08);
@@ -5003,33 +5211,49 @@ function buildSurfaceCoatAndSpikes(
     const noseTip = eyeInfo?.hasMuzzle
       ? eyeInfo.muzzleEndPt
       : new THREE.Vector3(0, headCenterY - 0.02, headCenterZ + 0.16);
+    const mouthY = eyeInfo?.mouthAnchorY ?? (noseTip.y - 0.045);
+    const earCenters = eyeInfo?.earCenters ?? [];
+    const earProtectR = eyeInfo?.earRadius ?? 0.068;
 
-    // Helper classifying vertex region weights from partWeights & seamZones
-    const getVertexRegionMetrics = (vIdx: number) => {
+    // Helper classifying vertex region metrics from partWeights & seamZones
+    const getVertexRegionMetrics = (vIdx: number, seamArr?: Int16Array, isExtraEar = false) => {
       let isInnerEar = false;
       let isOuterEar = false;
       let isBellyPad = false;
       let isMuzzleSeam = false;
-      if (seamZones && vIdx < seamZones.length) {
-        const sz = seamZones[vIdx];
+      if (seamArr && vIdx < seamArr.length) {
+        const sz = seamArr[vIdx];
         if (sz === 89) isInnerEar = true;
         else if (sz === 88) isOuterEar = true;
         else if (sz === 90) isBellyPad = true;
         else if (sz >= 100 && sz <= 104) isMuzzleSeam = true;
       }
 
-      if (!partWeights || vIdx * 15 + 14 >= partWeights.length) {
-        const earLen = coat.earFurLengthScale ?? 0.18;
-        const earThick = coat.earFurThicknessScale ?? 0.35;
+      if (isExtraEar || !partWeights || vIdx * 15 + 14 >= partWeights.length) {
         return {
           isMuzzle: isMuzzleSeam,
           isFace: false,
           isInnerEar,
           isOuterEar,
           isBellyPad,
-          lenMult: isOuterEar ? earLen : torsoLenScale,
-          thickMult: isOuterEar ? earThick : 1.0,
-          densityMult: isInnerEar && !coat.innerEarFurEnabled ? 0 : isOuterEar && earLen <= 0.02 ? 0 : 1.0,
+          lenMult: isInnerEar
+            ? coat.innerEarFurEnabled
+              ? earLenScale * 0.45
+              : 0
+            : isOuterEar
+              ? earLenScale
+              : torsoLenScale,
+          thickMult: isOuterEar || isInnerEar ? earThickScale : 1.0,
+          densityMult:
+            isInnerEar && !coat.innerEarFurEnabled
+              ? 0
+              : (isOuterEar || isInnerEar) && earLenScale <= 0.015
+                ? 0
+                : isOuterEar
+                  ? 1.25 * earDensityScale
+                  : isInnerEar
+                    ? 0.85 * earDensityScale
+                    : 1.0,
           muzzleWeight: isMuzzleSeam ? 1.0 : 0,
           faceWeight: 0,
         };
@@ -5064,7 +5288,6 @@ function buildSurfaceCoatAndSpikes(
       const isMuzzle = isMuzzleSeam || nMuzzle > 0.38;
       const isFace = nHead > 0.35 && !isMuzzle && !isOuterEar && !isInnerEar;
 
-      // Detect belly patch from weights + front surface position if not caught by seamZone
       if (!isBellyPad && wBelly > 0.45 && posAttr.getZ(vIdx) > 0.02) {
         isBellyPad = true;
       }
@@ -5081,39 +5304,52 @@ function buildSurfaceCoatAndSpikes(
         nMuzzle * muzzleThickScale +
         (nTorso + nLimb + nTail) * 1.0;
 
-      let densMult = 1.0 + nTail * 0.2 + nHead * 0.32;
+      // Per-part regional density weighting
+      let densMult =
+        nHead * faceDensityScale +
+        nMuzzle * muzzleDensityScale +
+        nTorso * torsoDensScale +
+        nLimb * limbDensScale +
+        nTail * tailDensScale;
 
       if (isInnerEar) {
-        if (!coat.innerEarFurEnabled) {
+        if (!coat.innerEarFurEnabled || earLenScale <= 0.015) {
           densMult = 0;
           lenMult = 0;
         } else {
-          lenMult = (coat.earFurLengthScale ?? 0.18) * 0.6;
-          thickMult = (coat.earFurThicknessScale ?? 0.35) * 0.7;
-          densMult = 0.8;
+          lenMult = earLenScale * 0.45;
+          thickMult = earThickScale * 0.65;
+          densMult = 0.95 * earDensityScale;
         }
       } else if (isOuterEar) {
-        const earLen = coat.earFurLengthScale ?? 0.18;
-        lenMult = earLen;
-        thickMult = coat.earFurThicknessScale ?? 0.35;
-        densMult = earLen <= 0.02 ? 0 : 0.95;
+        if (earLenScale <= 0.015) {
+          densMult = 0;
+          lenMult = 0;
+        } else {
+          lenMult = earLenScale;
+          thickMult = earThickScale;
+          densMult = 1.2 * earDensityScale;
+        }
       } else if (isBellyPad) {
         if (coat.bellyFurEnabled === false) {
           densMult = 0;
           lenMult = 0;
         } else {
           lenMult = torsoLenScale * (coat.bellyFurLength ?? 1.0);
-          densMult = 1.0;
+          densMult = bellyDensScale;
         }
       } else if (isMuzzle) {
-        if (!muzzleEnabled || (coat.muzzleFurLength ?? 0.34) <= 0.03) {
+        if (!muzzleEnabled || muzzleLenScale <= 0.02) {
           densMult = 0;
           lenMult = 0;
         } else {
-          densMult = muzzleDensityScale;
+          densMult = muzzleDensityScale * 1.15;
           lenMult = muzzleLenScale;
           thickMult = muzzleThickScale;
         }
+      } else if (isFace && faceLenScale <= 0.015) {
+        densMult = 0;
+        lenMult = 0;
       }
 
       return {
@@ -5124,22 +5360,22 @@ function buildSurfaceCoatAndSpikes(
         isBellyPad,
         lenMult,
         thickMult,
-        densityMult: densMult,
+        densityMult: Math.max(0, densMult),
         muzzleWeight: isMuzzleSeam ? 1.0 : nMuzzle,
         faceWeight: nHead,
       };
     };
 
-    // Pass 1: Collect candidate triangles and compute surface-area-weighted distribution
-    const triCount = indexAttr.count / 3;
-    const pA = new THREE.Vector3();
-    const pB = new THREE.Vector3();
-    const pC = new THREE.Vector3();
-    const edge1 = new THREE.Vector3();
-    const edge2 = new THREE.Vector3();
-    const crossVec = new THREE.Vector3();
-
+    type RegionMetrics = ReturnType<typeof getVertexRegionMetrics>;
     interface CandidateTri {
+      sourcePos: THREE.BufferAttribute;
+      sourceNorm: THREE.BufferAttribute;
+      sourceCol: THREE.BufferAttribute;
+      sourceSkinIdx: THREE.BufferAttribute | null;
+      sourceSkinW: THREE.BufferAttribute | null;
+      fixedBoneIndex: number;
+      worldMatrix: THREE.Matrix4 | null;
+      earCenterWorld: THREE.Vector3 | null;
       i0: number;
       i1: number;
       i2: number;
@@ -5148,14 +5384,24 @@ function buildSurfaceCoatAndSpikes(
       thickMult: number;
       muzzleWeight: number;
       faceWeight: number;
-      m0: ReturnType<typeof getVertexRegionMetrics>;
-      m1: ReturnType<typeof getVertexRegionMetrics>;
-      m2: ReturnType<typeof getVertexRegionMetrics>;
+      isOuterEar: boolean;
+      m0: RegionMetrics;
+      m1: RegionMetrics;
+      m2: RegionMetrics;
     }
 
     const candidates: CandidateTri[] = [];
     let totalAreaWeight = 0;
 
+    const pA = new THREE.Vector3();
+    const pB = new THREE.Vector3();
+    const pC = new THREE.Vector3();
+    const edge1 = new THREE.Vector3();
+    const edge2 = new THREE.Vector3();
+    const crossVec = new THREE.Vector3();
+
+    // Collect body mesh candidate triangles
+    const triCount = indexAttr.count / 3;
     for (let t = 0; t < triCount; t++) {
       const i0 = indexAttr.getX(t * 3);
       const i1 = indexAttr.getX(t * 3 + 1);
@@ -5164,13 +5410,12 @@ function buildSurfaceCoatAndSpikes(
       const b0 = skinIdxAttr.getX(i0);
       if (excludedBones.has(b0)) continue;
 
-      const m0 = getVertexRegionMetrics(i0);
-      const m1 = getVertexRegionMetrics(i1);
-      const m2 = getVertexRegionMetrics(i2);
+      const m0 = getVertexRegionMetrics(i0, seamZones, false);
+      const m1 = getVertexRegionMetrics(i1, seamZones, false);
+      const m2 = getVertexRegionMetrics(i2, seamZones, false);
       const avgDens = (m0.densityMult + m1.densityMult + m2.densityMult) / 3;
       if (avgDens <= 0.005) continue;
 
-      // Reject if inside disabled zone
       if (!muzzleEnabled && (m0.isMuzzle || m1.isMuzzle || m2.isMuzzle) && (m0.muzzleWeight + m1.muzzleWeight + m2.muzzleWeight) / 3 > 0.25) continue;
       if (coat.bellyFurEnabled === false && m0.isBellyPad && m1.isBellyPad && m2.isBellyPad) continue;
       if (!coat.innerEarFurEnabled && (m0.isInnerEar || m1.isInnerEar || m2.isInnerEar)) continue;
@@ -5185,38 +5430,131 @@ function buildSurfaceCoatAndSpikes(
       const area = crossVec.length() * 0.5;
       if (area < 1e-7) continue;
 
-      const weight = area * Math.max(0.25, avgDens);
+      const avgLen = (m0.lenMult + m1.lenMult + m2.lenMult) / 3;
+      const avgThick = (m0.thickMult + m1.thickMult + m2.thickMult) / 3;
+      // Regional adaptive compensation: shorter/thinner regions (face, muzzle, ears) receive extra sample weight so they never look sparse
+      const localCompensation = THREE.MathUtils.clamp(
+        1.0 / Math.max(0.28, Math.pow(Math.max(0.12, avgLen) * Math.max(0.22, avgThick), 0.46)),
+        1.0,
+        2.65
+      );
+      const weight = area * Math.max(0.25, avgDens) * localCompensation;
       totalAreaWeight += weight;
       candidates.push({
+        sourcePos: posAttr,
+        sourceNorm: normAttr,
+        sourceCol: colAttr,
+        sourceSkinIdx: skinIdxAttr,
+        sourceSkinW: skinWAttr,
+        fixedBoneIndex: 0,
+        worldMatrix: null,
+        earCenterWorld: null,
         i0,
         i1,
         i2,
         weight,
-        lenMult: (m0.lenMult + m1.lenMult + m2.lenMult) / 3,
-        thickMult: (m0.thickMult + m1.thickMult + m2.thickMult) / 3,
+        lenMult: avgLen,
+        thickMult: avgThick,
         muzzleWeight: (m0.muzzleWeight + m1.muzzleWeight + m2.muzzleWeight) / 3,
         faceWeight: (m0.faceWeight + m1.faceWeight + m2.faceWeight) / 3,
+        isOuterEar: m0.isOuterEar || m1.isOuterEar || m2.isOuterEar,
         m0,
         m1,
         m2,
       });
     }
 
+    // Also collect high-resolution sculpted ear host triangles (outer back & rim)
+    if (extraFurHosts && extraFurHosts.length > 0 && earLenScale > 0.015) {
+      for (const host of extraFurHosts) {
+        const hIdx = host.geometry.index;
+        if (!hIdx) continue;
+        const hPos = host.geometry.attributes.position as THREE.BufferAttribute;
+        const hNorm = host.geometry.attributes.normal as THREE.BufferAttribute;
+        const hCol = host.geometry.attributes.color as THREE.BufferAttribute;
+        const hTriCount = hIdx.count / 3;
+        for (let t = 0; t < hTriCount; t++) {
+          const i0 = hIdx.getX(t * 3);
+          const i1 = hIdx.getX(t * 3 + 1);
+          const i2 = hIdx.getX(t * 3 + 2);
+          const m0 = getVertexRegionMetrics(i0, host.seamZones, true);
+          const m1 = getVertexRegionMetrics(i1, host.seamZones, true);
+          const m2 = getVertexRegionMetrics(i2, host.seamZones, true);
+          const avgDens = (m0.densityMult + m1.densityMult + m2.densityMult) / 3;
+          if (avgDens <= 0.005) continue;
+          if (!coat.innerEarFurEnabled && (m0.isInnerEar || m1.isInnerEar || m2.isInnerEar)) continue;
+
+          pA.fromBufferAttribute(hPos, i0).applyMatrix4(host.worldMatrix);
+          pB.fromBufferAttribute(hPos, i1).applyMatrix4(host.worldMatrix);
+          pC.fromBufferAttribute(hPos, i2).applyMatrix4(host.worldMatrix);
+          edge1.subVectors(pB, pA);
+          edge2.subVectors(pC, pA);
+          crossVec.crossVectors(edge1, edge2);
+          const area = crossVec.length() * 0.5;
+          if (area < 1e-8) continue;
+
+          const weight = area * Math.max(0.3, avgDens) * 2.2;
+          totalAreaWeight += weight;
+          candidates.push({
+            sourcePos: hPos,
+            sourceNorm: hNorm,
+            sourceCol: hCol,
+            sourceSkinIdx: null,
+            sourceSkinW: null,
+            fixedBoneIndex: host.boneIndex,
+            worldMatrix: host.worldMatrix,
+            earCenterWorld: host.earCenterWorld ?? null,
+            i0,
+            i1,
+            i2,
+            weight,
+            lenMult: (m0.lenMult + m1.lenMult + m2.lenMult) / 3,
+            thickMult: (m0.thickMult + m1.thickMult + m2.thickMult) / 3,
+            muzzleWeight: 0,
+            faceWeight: 0,
+            isOuterEar: true,
+            m0,
+            m1,
+            m2,
+          });
+        }
+      }
+    }
+
     if (candidates.length > 0 && totalAreaWeight > 0) {
-      // High-density tuft cluster targets guaranteeing 100% full opaque coverage with 0 bald spots
+      // Trade 4-blades-per-spot clumping for up to 4x MORE independent root locations when furSpread is high,
+      // filling every gap between tufts across all triangles with zero scanline grid aliasing!
       const baseClusterTarget = isBear
-        ? 5800
+        ? 10500
         : isFine
-        ? 6200
+        ? 11200
         : isFeathers
-        ? 5600
+        ? 8600
         : isShort
-        ? 5400
-        : 5000;
-      const shortFurBoost = Math.max(1.0, 1.45 - masterLen * 7.0);
-      const targetClusters = Math.min(
-        8200,
-        Math.max(1400, Math.round(baseClusterTarget * densityMult * shortFurBoost))
+        ? 10200
+        : 9600;
+      const shortBoost = THREE.MathUtils.clamp(1.0 / Math.max(0.40, Math.sqrt(furLenMult)), 1.0, 2.0);
+      const thinBoost = THREE.MathUtils.clamp(
+        1.0 / Math.max(0.42, Math.sqrt(furThickMult * THREE.MathUtils.lerp(0.50, 1.1, furBaseWidthMult))),
+        1.0,
+        1.95
+      );
+      const equivalentClusters = Math.min(
+        24000,
+        Math.max(3600, Math.round(baseClusterTarget * densityMult * Math.max(shortBoost, thinBoost)))
+      );
+      const bladesPerSpot = isFeathers
+        ? 4
+        : furSpread >= 0.70
+          ? 1
+          : furSpread >= 0.42
+            ? 2
+            : furSpread >= 0.20
+              ? 3
+              : 4;
+      const targetSamples = Math.min(
+        96000,
+        Math.round((equivalentClusters * bladeSpecs.length) / bladesPerSpot)
       );
 
       const furPositions: number[] = [];
@@ -5232,10 +5570,14 @@ function buildSurfaceCoatAndSpikes(
       const cA = new THREE.Color();
       const cB = new THREE.Color();
       const cC = new THREE.Color();
+      const normalMat = new THREE.Matrix3();
 
       const samplePos = new THREE.Vector3();
       const sampleNorm = new THREE.Vector3();
       const sampleCol = new THREE.Color();
+      const bladePos = new THREE.Vector3();
+      const bladeNormSample = new THREE.Vector3();
+      const bladeColSample = new THREE.Color();
       const rootCol = new THREE.Color();
       const midCol = new THREE.Color();
       const tipColFinal = new THREE.Color();
@@ -5243,29 +5585,40 @@ function buildSurfaceCoatAndSpikes(
       const sideDir = new THREE.Vector3();
       const bladeNorm = new THREE.Vector3();
 
-      let acc = hashInt01(73) * (totalAreaWeight / targetClusters);
-      const stepWeight = totalAreaWeight / targetClusters;
+      // Unbiased per-triangle stratified sampling eliminates Marching Cubes scanline stripes / Moiré bald gaps
+      const stepWeight = totalAreaWeight / targetSamples;
       let sampleCounter = 0;
 
       for (let ci = 0; ci < candidates.length; ci++) {
         const tri = candidates[ci];
-        acc += tri.weight;
-        if (acc < stepWeight) continue;
+        const expected = tri.weight / stepWeight;
+        const baseCount = Math.floor(expected);
+        const frac = expected - baseCount;
+        const extra = hashInt01(ci * 7919 + 104729) < frac ? 1 : 0;
+        const countHere = Math.min(64, baseCount + extra);
+        if (countHere <= 0) continue;
 
-        const countHere = Math.min(4, Math.floor(acc / stepWeight));
-        acc -= countHere * stepWeight;
+        pA.fromBufferAttribute(tri.sourcePos, tri.i0);
+        pB.fromBufferAttribute(tri.sourcePos, tri.i1);
+        pC.fromBufferAttribute(tri.sourcePos, tri.i2);
 
-        pA.fromBufferAttribute(posAttr, tri.i0);
-        pB.fromBufferAttribute(posAttr, tri.i1);
-        pC.fromBufferAttribute(posAttr, tri.i2);
+        nA.fromBufferAttribute(tri.sourceNorm, tri.i0);
+        nB.fromBufferAttribute(tri.sourceNorm, tri.i1);
+        nC.fromBufferAttribute(tri.sourceNorm, tri.i2);
 
-        nA.fromBufferAttribute(normAttr, tri.i0);
-        nB.fromBufferAttribute(normAttr, tri.i1);
-        nC.fromBufferAttribute(normAttr, tri.i2);
+        if (tri.worldMatrix) {
+          pA.applyMatrix4(tri.worldMatrix);
+          pB.applyMatrix4(tri.worldMatrix);
+          pC.applyMatrix4(tri.worldMatrix);
+          normalMat.getNormalMatrix(tri.worldMatrix);
+          nA.applyMatrix3(normalMat).normalize();
+          nB.applyMatrix3(normalMat).normalize();
+          nC.applyMatrix3(normalMat).normalize();
+        }
 
-        cA.setRGB(colAttr.getX(tri.i0), colAttr.getY(tri.i0), colAttr.getZ(tri.i0));
-        cB.setRGB(colAttr.getX(tri.i1), colAttr.getY(tri.i1), colAttr.getZ(tri.i1));
-        cC.setRGB(colAttr.getX(tri.i2), colAttr.getY(tri.i2), colAttr.getZ(tri.i2));
+        cA.setRGB(tri.sourceCol.getX(tri.i0), tri.sourceCol.getY(tri.i0), tri.sourceCol.getZ(tri.i0));
+        cB.setRGB(tri.sourceCol.getX(tri.i1), tri.sourceCol.getY(tri.i1), tri.sourceCol.getZ(tri.i1));
+        cC.setRGB(tri.sourceCol.getX(tri.i2), tri.sourceCol.getY(tri.i2), tri.sourceCol.getZ(tri.i2));
 
         for (let k = 0; k < countHere; k++) {
           sampleCounter++;
@@ -5288,7 +5641,7 @@ function buildSurfaceCoatAndSpikes(
           if (coat.bellyFurEnabled === false && sampleBellyFrac > 0.65) continue;
 
           const sampleInnerEarFrac = (tri.m0.isInnerEar ? u : 0) + (tri.m1.isInnerEar ? v : 0) + (tri.m2.isInnerEar ? w : 0);
-          if (!coat.innerEarFurEnabled && sampleInnerEarFrac > 0.2) continue;
+          if (!coat.innerEarFurEnabled && sampleInnerEarFrac > 0.15) continue;
 
           samplePos
             .set(0, 0, 0)
@@ -5302,69 +5655,125 @@ function buildSurfaceCoatAndSpikes(
             .addScaledVector(nC, w)
             .normalize();
 
-          // Protect cornea/eyeball surface tightly without eating into forehead, brow, temples, or cheeks
-          if (sampleNorm.z > 0.45 && Math.abs(samplePos.y - eyeY) < eyeR * 0.82) {
+          // Fine facial framing: protect eyeballs/eyelids & smoothly taper & part fur around eye sockets, nose & mouth
+          let facialDetailLenScale = 1.0;
+          let eyePartDir: THREE.Vector3 | null = null;
+          if (!tri.isOuterEar && sampleNorm.z > 0.15) {
             const dLeftEye = Math.hypot(samplePos.x - eyeSp, samplePos.y - eyeY, samplePos.z - eyeCenterZ);
             const dRightEye = Math.hypot(samplePos.x + eyeSp, samplePos.y - eyeY, samplePos.z - eyeCenterZ);
-            if (dLeftEye < eyeR * 0.72 || dRightEye < eyeR * 0.72) continue;
+            const nearLeft = dLeftEye <= dRightEye;
+            const dEye = nearLeft ? dLeftEye : dRightEye;
+            if (sampleNorm.z > 0.3 && dEye < eyeR * 0.92) continue;
+            if (dEye < eyeR * 2.25) {
+              const eyeT = THREE.MathUtils.smoothstep(dEye, eyeR * 0.92, eyeR * 2.25);
+              facialDetailLenScale = Math.min(facialDetailLenScale, THREE.MathUtils.lerp(0.22, 1.0, eyeT));
+              const ex = nearLeft ? eyeSp : -eyeSp;
+              const away = new THREE.Vector3(samplePos.x - ex, samplePos.y - eyeY, 0);
+              if (away.lengthSq() > 1e-6) {
+                eyePartDir = away.normalize();
+              }
+            }
+
+            // Nose leather & mouth rim framing so nose & smile stay crisp and detailed
+            const dNose = samplePos.distanceTo(noseTip);
+            if (dNose < 0.048) {
+              facialDetailLenScale = Math.min(
+                facialDetailLenScale,
+                THREE.MathUtils.lerp(0.24, 1.0, THREE.MathUtils.smoothstep(dNose, 0.014, 0.048))
+              );
+            }
+            const dMouthY = Math.abs(samplePos.y - mouthY);
+            if (samplePos.z > noseTip.z - 0.055 && dMouthY < 0.032 && Math.abs(samplePos.x) < 0.065) {
+              facialDetailLenScale = Math.min(
+                facialDetailLenScale,
+                THREE.MathUtils.lerp(0.26, 1.0, THREE.MathUtils.smoothstep(dMouthY, 0.008, 0.032))
+              );
+            }
+          }
+
+          // Protect front of ear bowl from nearby temple/head fur
+          if (!tri.isOuterEar && earCenters.length > 0) {
+            for (let ei = 0; ei < earCenters.length; ei++) {
+              const ec = earCenters[ei];
+              const dEar = samplePos.distanceTo(ec);
+              if (dEar < earProtectR * 1.15 && samplePos.z > ec.z - 0.015) {
+                const earT = THREE.MathUtils.smoothstep(dEar, earProtectR * 0.65, earProtectR * 1.15);
+                facialDetailLenScale = Math.min(facialDetailLenScale, THREE.MathUtils.lerp(0.24, 1.0, earT));
+              }
+            }
           }
 
           // Pick nearest vertex for clean 4-bone skin weights
-          const domVert = u >= v && u >= w ? tri.i0 : v >= w ? tri.i1 : tri.i2;
-          const domBone = skinIdxAttr.getX(domVert);
-          const si0 = skinIdxAttr.getX(domVert);
-          const si1 = skinIdxAttr.getY(domVert);
-          const si2 = skinIdxAttr.getZ(domVert);
-          const si3 = skinIdxAttr.getW(domVert);
-          const sw0 = skinWAttr.getX(domVert);
-          const sw1 = skinWAttr.getY(domVert);
-          const sw2 = skinWAttr.getZ(domVert);
-          const sw3 = skinWAttr.getW(domVert);
+          let domBone = tri.fixedBoneIndex;
+          let si0 = tri.fixedBoneIndex;
+          let si1 = 0;
+          let si2 = 0;
+          let si3 = 0;
+          let sw0 = 1;
+          let sw1 = 0;
+          let sw2 = 0;
+          let sw3 = 0;
+          if (tri.sourceSkinIdx && tri.sourceSkinW) {
+            const domVert = u >= v && u >= w ? tri.i0 : v >= w ? tri.i1 : tri.i2;
+            domBone = tri.sourceSkinIdx.getX(domVert);
+            si0 = tri.sourceSkinIdx.getX(domVert);
+            si1 = tri.sourceSkinIdx.getY(domVert);
+            si2 = tri.sourceSkinIdx.getZ(domVert);
+            si3 = tri.sourceSkinIdx.getW(domVert);
+            sw0 = tri.sourceSkinW.getX(domVert);
+            sw1 = tri.sourceSkinW.getY(domVert);
+            sw2 = tri.sourceSkinW.getZ(domVert);
+            sw3 = tri.sourceSkinW.getW(domVert);
+          }
 
           // Compute anatomical contour flow direction
           const baseBoneFlow = boneFlowDirs[domBone] ?? downVec;
           flowDir.copy(baseBoneFlow);
 
-          // Avian wing flow: sweep outward along wing span and trailing covert angle
           const domBoneName = bones[domBone]?.name || '';
           const isArmOrWingBone = domBoneName.includes('Arm') || domBoneName.includes('Hand');
-          if (isFeathers && isArmOrWingBone) {
+          if (tri.isOuterEar && tri.earCenterWorld) {
+            // Outer ear fur flows radially outward & backward (-Z) away from the ear dish so it never covers the inner ear recess!
+            const fromEar = new THREE.Vector3().subVectors(samplePos, tri.earCenterWorld);
+            fromEar.z -= 0.032;
+            if (fromEar.lengthSq() > 1e-6) {
+              flowDir.copy(fromEar.normalize());
+            }
+          } else if (isFeathers && isArmOrWingBone) {
             const sideSign = samplePos.x >= 0 ? 1 : -1;
             const wingSweep = new THREE.Vector3(sideSign * 0.84, -0.42, -0.34).normalize();
             flowDir.lerp(wingSweep, 0.78).normalize();
           } else if (tri.muzzleWeight > 0.3) {
             // Muzzle fur flows radially backward & downward from the nose tip along the snout contour
             const fromNose = new THREE.Vector3().subVectors(samplePos, noseTip);
-            fromNose.y -= 0.04;
+            fromNose.y -= 0.035;
             if (fromNose.lengthSq() > 1e-5) {
               fromNose.normalize();
-              flowDir.lerp(fromNose, Math.min(0.82, tri.muzzleWeight * 1.1)).normalize();
+              flowDir.lerp(fromNose, Math.min(0.84, tri.muzzleWeight * 1.1)).normalize();
             }
-          } else if (samplePos.y > headCenterY + 0.02) {
-            // Head crown / forehead / top of skull: flow smoothly backward over the crown and outward toward the sides
-            const sideSign = samplePos.x >= 0 ? 1 : -1;
-            const crownFlow = new THREE.Vector3(
-              sideSign * 0.42,
-              -0.35,
-              -0.82
-            ).normalize();
-            flowDir.lerp(crownFlow, 0.88).normalize();
+          } else if (samplePos.y > headCenterY + 0.015) {
+            // Smooth S-curve lateral sweep across forehead (zero center parting gap!) transitioning smoothly to crown/temples
+            const smoothSideX = samplePos.x / Math.hypot(samplePos.x, 0.065);
+            const foreheadT = THREE.MathUtils.smoothstep(sampleNorm.z, 0.15, 0.75);
+            const upBackY = THREE.MathUtils.lerp(-0.34, 0.36, foreheadT);
+            const backZ = THREE.MathUtils.lerp(-0.88, -0.68, foreheadT);
+            const crownFlow = new THREE.Vector3(smoothSideX * 0.32, upBackY, backZ).normalize();
+            flowDir.lerp(crownFlow, 0.84).normalize();
           } else if (tri.faceWeight > 0.35) {
             // Face & cheeks flow downward and gently outward toward the cheek contours
-            const cheekSweep = new THREE.Vector3(
-              Math.sign(samplePos.x) * 0.28,
-              -0.92,
-              -0.22
-            ).normalize();
-            flowDir.lerp(cheekSweep, Math.min(0.72, tri.faceWeight)).normalize();
+            const smoothSideX = samplePos.x / Math.hypot(samplePos.x, 0.055);
+            const cheekSweep = new THREE.Vector3(smoothSideX * 0.34, -0.90, -0.25).normalize();
+            flowDir.lerp(cheekSweep, Math.min(0.75, tri.faceWeight)).normalize();
+          }
+
+          if (eyePartDir) {
+            flowDir.lerp(eyePartDir, 0.68).normalize();
           }
 
           // Project flowDir onto the surface tangent plane at samplePos
           const nDotF = sampleNorm.dot(flowDir);
           flowDir.addScaledVector(sampleNorm, -nDotF);
           if (flowDir.lengthSq() < 1e-5) {
-            // If sampleNorm is close to flowDir (e.g. top of shoulder, ears, or crown pointing up +Y):
-            // Fall back to a valid surface tangent pointing backward (-Z) or laterally (X)
             const sideSign = samplePos.x >= 0 ? 1 : -1;
             flowDir.set(sideSign * 0.5, 0, -0.85);
             const nDotFallback = sampleNorm.dot(flowDir);
@@ -5381,38 +5790,38 @@ function buildSurfaceCoatAndSpikes(
           // Clumping / lock grouping: nearby strands share a subtle coherent wave azimuth
           const clumpWave =
             Math.sin(samplePos.y * 24 + samplePos.x * 18 + samplePos.z * 22) *
-            0.24 *
+            0.22 *
             clumpiness;
-          const randomJitter = (h3 - 0.5) * 0.2 * (1 - clumpiness * 0.45);
+          const randomJitter = (h3 - 0.5) * 0.22 * (1 - clumpiness * 0.45);
 
-          // Construct orthonormal tangent frame:
           sideDir.crossVectors(sampleNorm, flowDir).normalize();
           flowDir.addScaledVector(sideDir, clumpWave + randomJitter).normalize();
           sideDir.crossVectors(sampleNorm, flowDir).normalize();
 
-          // Soft-to-Firm flow control:
-          // Soft (firmness -> 0): normalLift is 0.005! Fur/feathers hug the downward body contour flush
-          // Firm (firmness -> 1): fur lifts outward along surface normal
+          // Soft-to-Firm flow control with guaranteed positive surface clearance so blades NEVER bury inside skin
           const normalLift = isFeathers
-            ? THREE.MathUtils.lerp(0.006, 0.28, Math.pow(firmness, 1.4))
-            : THREE.MathUtils.lerp(0.005, 0.72, Math.pow(firmness, 1.4));
-          const gravityDroop = THREE.MathUtils.lerp(0.38, -0.05, firmness);
-          const archMult = THREE.MathUtils.lerp(0.12, 1.0, firmness);
+            ? THREE.MathUtils.lerp(0.06, 0.32, Math.pow(firmness, 1.25))
+            : THREE.MathUtils.lerp(0.11, 0.72, Math.pow(firmness, 1.25));
+          const gravityDroop = THREE.MathUtils.lerp(0.24, -0.05, firmness);
+          const archMult = THREE.MathUtils.lerp(0.24, 1.0, firmness);
 
           const tuftLen =
             masterLen *
             tri.lenMult *
-            (0.82 + h3 * 0.38) *
-            (isClumped && h2 > 0.6 ? 1.16 : 1.0);
+            facialDetailLenScale *
+            (0.84 + h3 * 0.34) *
+            (isClumped && h2 > 0.6 ? 1.12 : 1.0);
+          if (tuftLen < 0.0018) continue;
+
           const tuftHalfW =
             masterWidth *
             0.5 *
             tri.thickMult *
             (0.88 + h1 * 0.26) *
-            (isClumped ? 1.2 : 1.0);
+            (isClumped ? 1.12 : 1.0);
 
-          // Root-to-tip grass-style color gradient with root ambient occlusion
-          if (customBaseCol) {
+          // Root-to-tip grass-style color gradient with subtle root ambient occlusion
+          if (customBaseCol && !tri.isOuterEar) {
             sampleCol.copy(customBaseCol);
           } else {
             sampleCol.setRGB(
@@ -5422,101 +5831,207 @@ function buildSurfaceCoatAndSpikes(
             );
           }
           const activeTipCol = tri.muzzleWeight > 0.35 ? muzzleTipCol : coatTipCol;
-          rootCol.copy(sampleCol).multiplyScalar(0.84);
-          midCol.copy(sampleCol).lerp(activeTipCol, tipBlend * 0.34);
+          rootCol.copy(sampleCol).multiplyScalar(0.88);
+          midCol.copy(sampleCol).lerp(activeTipCol, tipBlend * 0.36);
           tipColFinal.copy(sampleCol).lerp(activeTipCol, tipBlend);
 
-          const splayFactor = THREE.MathUtils.lerp(1.15, 0.42, clumpiness);
+          const splayFactor = THREE.MathUtils.lerp(1.05, 0.36, clumpiness);
+          const barySpreadBlend = !isFeathers && bladesPerSpot > 1 ? Math.min(0.88, furSpread * 0.85) : 0;
+          const tangentSpreadAmp =
+            !isFeathers && !tri.isOuterEar
+              ? (tri.muzzleWeight > 0.35 || tri.faceWeight > 0.35 ? 0.0042 : 0.0068) *
+                Math.max(0, furSpread - 0.15) *
+                scaleSize
+              : 0;
 
-          // Emit curved V-fold blades / feather cards for this tuft cluster
-          for (let bi = 0; bi < bladeSpecs.length; bi++) {
-            const sp = bladeSpecs[bi];
-            const vStart = furPositions.length / 3;
+          // Emit either 1 independent evenly-scattered strand per root sample (full coverage) or 2-4 clustered blades when furSpread is low
+          for (let bi = 0; bi < bladesPerSpot; bi++) {
+            const specIdx = bladesPerSpot === 1 ? (sampleCounter + ci) % bladeSpecs.length : bi;
+            const sp = bladeSpecs[specIdx];
             const bLen = tuftLen * sp.hScale;
             const bHw = tuftHalfW * sp.wScale;
 
-            const rootOffX = sp.offX * bHw * 0.75;
-            const tipSplayX = (sp.offX * 0.65 + sp.splayX * splayFactor) * bHw;
+            let rootOffX = bladesPerSpot === 1 ? 0 : sp.offX * bHw * 0.55 * furBaseWidthMult;
+            const tipSplayX =
+              bladesPerSpot === 1
+                ? (h2 - 0.5) * 0.45 * bHw * splayFactor
+                : (sp.offX * 0.5 + sp.splayX * splayFactor) * bHw;
+            let curvSink = 0;
 
-            // 3 vertical stations: root (t=0), mid (t=0.48), tip (t=1.0)
-            const alongFlow1 = bLen * 0.48;
-            const alongNorm1 = bLen * (normalLift * 0.48 + sp.archN * 0.5 * archMult);
+            if (bladesPerSpot === 1) {
+              bladePos.copy(samplePos);
+              bladeNormSample.copy(sampleNorm);
+              if (tangentSpreadAmp > 0) {
+                const hb3 = hashInt01(sampleCounter * 389 + 37);
+                const hb4 = hashInt01(sampleCounter * 491 + 41);
+                const offSide = (hb3 - 0.5) * 2.0 * tangentSpreadAmp;
+                const offFlow = (hb4 - 0.5) * 2.0 * tangentSpreadAmp;
+                bladePos.addScaledVector(sideDir, offSide).addScaledVector(flowDir, offFlow);
+                curvSink = (offSide * offSide + offFlow * offFlow) * 3.8;
+                if (bladeNormSample.z > 0.25) {
+                  const dEyeB = Math.min(
+                    Math.hypot(bladePos.x - eyeSp, bladePos.y - eyeY, bladePos.z - eyeCenterZ),
+                    Math.hypot(bladePos.x + eyeSp, bladePos.y - eyeY, bladePos.z - eyeCenterZ)
+                  );
+                  if (dEyeB < eyeR * 0.92) continue;
+                }
+              }
+            } else if (barySpreadBlend > 0.01) {
+              const hb1 = hashInt01(sampleCounter * 179 + bi * 59 + 11);
+              const hb2 = hashInt01(sampleCounter * 283 + bi * 97 + 23);
+              const hb3 = hashInt01(sampleCounter * 389 + bi * 131 + 37);
+              const hb4 = hashInt01(sampleCounter * 491 + bi * 167 + 41);
+              const r1b = Math.sqrt(hb1);
+              const bu2 = 1 - r1b;
+              const bv2 = r1b * (1 - hb2);
+              const bw2 = r1b * hb2;
+              const bu = THREE.MathUtils.lerp(u, bu2, barySpreadBlend);
+              const bv = THREE.MathUtils.lerp(v, bv2, barySpreadBlend);
+              const bw = THREE.MathUtils.lerp(w, bw2, barySpreadBlend);
 
-            const alongFlow2 = bLen * (0.96 + gravityDroop * 0.18);
-            const alongNorm2 = bLen * (normalLift * 0.78 + (sp.archN - gravityDroop * 0.22) * archMult);
+              if (!coat.innerEarFurEnabled) {
+                const bInnerFrac = (tri.m0.isInnerEar ? bu : 0) + (tri.m1.isInnerEar ? bv : 0) + (tri.m2.isInnerEar ? bw : 0);
+                if (bInnerFrac > 0.12) continue;
+              }
+              if (!muzzleEnabled) {
+                const bMuzW = tri.m0.muzzleWeight * bu + tri.m1.muzzleWeight * bv + tri.m2.muzzleWeight * bw;
+                if (bMuzW > 0.22) continue;
+              }
 
-            // V-fold ridge offset along normal on mid edges for 3D catchlight volume
-            const vFoldDepth = bHw * (isFeathers ? 0.14 : 0.20);
+              bladePos
+                .set(0, 0, 0)
+                .addScaledVector(pA, bu)
+                .addScaledVector(pB, bv)
+                .addScaledVector(pC, bw);
+              bladeNormSample
+                .set(0, 0, 0)
+                .addScaledVector(nA, bu)
+                .addScaledVector(nB, bv)
+                .addScaledVector(nC, bw)
+                .normalize();
 
-            // Strand base width: slender ribbon root (even strand from base through shaft!)
-            const rootHw = bHw * (isFeathers ? 0.38 : sp.isUndercoat ? 0.44 : 0.24);
-            const midHw = bHw * (isFeathers ? 0.88 : sp.isUndercoat ? 0.50 : 0.24);
-            const rootEmbed = 0.0032; // 3.2mm embedded into skin under normal
+              if (tangentSpreadAmp > 0) {
+                const offSide = (hb3 - 0.5) * 2.0 * tangentSpreadAmp;
+                const offFlow = (hb4 - 0.5) * 2.0 * tangentSpreadAmp;
+                bladePos.addScaledVector(sideDir, offSide).addScaledVector(flowDir, offFlow);
+                curvSink = (offSide * offSide + offFlow * offFlow) * 3.8;
+              }
+
+              if (!tri.isOuterEar && bladeNormSample.z > 0.25) {
+                const dEyeB = Math.min(
+                  Math.hypot(bladePos.x - eyeSp, bladePos.y - eyeY, bladePos.z - eyeCenterZ),
+                  Math.hypot(bladePos.x + eyeSp, bladePos.y - eyeY, bladePos.z - eyeCenterZ)
+                );
+                if (dEyeB < eyeR * 0.92) continue;
+              }
+
+              if (customBaseCol && !tri.isOuterEar) {
+                bladeColSample.copy(customBaseCol);
+              } else {
+                bladeColSample.setRGB(
+                  cA.r * bu + cB.r * bv + cC.r * bw,
+                  cA.g * bu + cB.g * bv + cC.g * bw,
+                  cA.b * bu + cB.b * bv + cC.b * bw
+                );
+              }
+              rootCol.copy(bladeColSample).multiplyScalar(0.90);
+              midCol.copy(bladeColSample).lerp(activeTipCol, tipBlend * 0.36);
+              tipColFinal.copy(bladeColSample).lerp(activeTipCol, tipBlend);
+              rootOffX *= THREE.MathUtils.lerp(1.0, 0.35, furSpread / 1.5);
+            } else {
+              bladePos.copy(samplePos);
+              bladeNormSample.copy(sampleNorm);
+            }
+
+            const vStart = furPositions.length / 3;
+
+            // V-fold ridge offset along normal (strictly non-negative so no edge dips into skin!)
+            const vFoldDepth = bHw * (isFeathers ? 0.12 : 0.16) * Math.min(1.0, furBaseWidthMult + 0.35);
+            const minMidClear = Math.max(0.0022, bLen * 0.08);
+            const minTipClear = Math.max(0.0032, bLen * 0.12);
+
+            const alongFlow1 = bLen * 0.46;
+            const alongNorm1 = Math.max(
+              minMidClear,
+              bLen * (normalLift * 0.50 + sp.archN * 0.55 * archMult)
+            );
+
+            const alongFlow2 = bLen * (0.96 + gravityDroop * 0.14);
+            const alongNorm2 = Math.max(
+              minTipClear,
+              bLen * (normalLift * 0.80 + (sp.archN - gravityDroop * 0.12) * archMult)
+            );
+
+            // Base width controlled directly by furBaseWidthMult so strands can be slender hairs OR fuller tufts
+            const baseShapeFactor = isFeathers ? 0.45 : sp.isUndercoat ? 0.52 : 0.34;
+            const rootHw = bHw * baseShapeFactor * furBaseWidthMult;
+            const midHw = rootHw * (isFeathers ? 1.45 : 0.72);
+            const rootEmbed = 0.0004 + curvSink; // Seat flush on surface (and tuck tangent-spread roots cleanly onto curvature)
 
             // Vertex 0: Base Left
             furPositions.push(
-              samplePos.x + sideDir.x * (rootOffX - rootHw) - sampleNorm.x * rootEmbed,
-              samplePos.y + sideDir.y * (rootOffX - rootHw) - sampleNorm.y * rootEmbed,
-              samplePos.z + sideDir.z * (rootOffX - rootHw) - sampleNorm.z * rootEmbed
+              bladePos.x + sideDir.x * (rootOffX - rootHw) - bladeNormSample.x * rootEmbed,
+              bladePos.y + sideDir.y * (rootOffX - rootHw) - bladeNormSample.y * rootEmbed,
+              bladePos.z + sideDir.z * (rootOffX - rootHw) - bladeNormSample.z * rootEmbed
             );
             // Vertex 1: Base Right
             furPositions.push(
-              samplePos.x + sideDir.x * (rootOffX + rootHw) - sampleNorm.x * rootEmbed,
-              samplePos.y + sideDir.y * (rootOffX + rootHw) - sampleNorm.y * rootEmbed,
-              samplePos.z + sideDir.z * (rootOffX + rootHw) - sampleNorm.z * rootEmbed
+              bladePos.x + sideDir.x * (rootOffX + rootHw) - bladeNormSample.x * rootEmbed,
+              bladePos.y + sideDir.y * (rootOffX + rootHw) - bladeNormSample.y * rootEmbed,
+              bladePos.z + sideDir.z * (rootOffX + rootHw) - bladeNormSample.z * rootEmbed
             );
-            // Vertex 2: Mid Left (even width with root for ribbon strand!)
+            // Vertex 2: Mid Left (outward V-fold, never depressed below skin!)
             const midX = (rootOffX + tipSplayX) * 0.5;
             furPositions.push(
-              samplePos.x +
+              bladePos.x +
                 sideDir.x * (midX - midHw) +
                 flowDir.x * alongFlow1 +
-                sampleNorm.x * (alongNorm1 - vFoldDepth),
-              samplePos.y +
+                bladeNormSample.x * alongNorm1,
+              bladePos.y +
                 sideDir.y * (midX - midHw) +
                 flowDir.y * alongFlow1 +
-                sampleNorm.y * (alongNorm1 - vFoldDepth),
-              samplePos.z +
+                bladeNormSample.y * alongNorm1,
+              bladePos.z +
                 sideDir.z * (midX - midHw) +
                 flowDir.z * alongFlow1 +
-                sampleNorm.z * (alongNorm1 - vFoldDepth)
+                bladeNormSample.z * alongNorm1
             );
-            // Vertex 3: Mid Right
+            // Vertex 3: Mid Right (raised V-fold spine)
             furPositions.push(
-              samplePos.x +
+              bladePos.x +
                 sideDir.x * (midX + midHw) +
                 flowDir.x * alongFlow1 +
-                sampleNorm.x * (alongNorm1 + vFoldDepth),
-              samplePos.y +
+                bladeNormSample.x * (alongNorm1 + vFoldDepth),
+              bladePos.y +
                 sideDir.y * (midX + midHw) +
                 flowDir.y * alongFlow1 +
-                sampleNorm.y * (alongNorm1 + vFoldDepth),
-              samplePos.z +
+                bladeNormSample.y * (alongNorm1 + vFoldDepth),
+              bladePos.z +
                 sideDir.z * (midX + midHw) +
                 flowDir.z * alongFlow1 +
-                sampleNorm.z * (alongNorm1 + vFoldDepth)
+                bladeNormSample.z * (alongNorm1 + vFoldDepth)
             );
-            // Vertex 4: Curved Needle Tip
+            // Vertex 4: Curved Tapered Tip
             furPositions.push(
-              samplePos.x +
+              bladePos.x +
                 sideDir.x * tipSplayX +
                 flowDir.x * alongFlow2 +
-                sampleNorm.x * alongNorm2,
-              samplePos.y +
+                bladeNormSample.x * alongNorm2,
+              bladePos.y +
                 sideDir.y * tipSplayX +
                 flowDir.y * alongFlow2 +
-                sampleNorm.y * alongNorm2,
-              samplePos.z +
+                bladeNormSample.y * alongNorm2,
+              bladePos.z +
                 sideDir.z * tipSplayX +
                 flowDir.z * alongFlow2 +
-                sampleNorm.z * alongNorm2
+                bladeNormSample.z * alongNorm2
             );
 
             // Smooth normals tilted slightly side-to-side across the V-fold for velvet sheen
             for (let vi = 0; vi < 5; vi++) {
-              const sideTilt = vi === 0 || vi === 2 ? -0.28 : vi === 1 || vi === 3 ? 0.28 : 0.0;
+              const sideTilt = vi === 0 || vi === 2 ? -0.26 : vi === 1 || vi === 3 ? 0.26 : 0.0;
               bladeNorm
-                .copy(sampleNorm)
+                .copy(bladeNormSample)
                 .addScaledVector(sideDir, sideTilt)
                 .addScaledVector(flowDir, vi === 4 ? 0.25 : 0.08)
                 .normalize();
@@ -5598,12 +6113,29 @@ function buildSurfaceCoatAndSpikes(
             transformed += windOffset;
             `
           );
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <normal_fragment_begin>',
+              `
+              float faceDirection = gl_FrontFacing ? 1.0 : -1.0;
+              vec3 normal = normalize( vNormal );
+              vec3 nonPerturbedNormal = normal;
+              `
+            )
+            .replace(
+              '#include <lights_fragment_end>',
+              `
+              #include <lights_fragment_end>
+              float furRim = pow(1.0 - clamp(abs(dot(geometryNormal, geometryViewDir)), 0.0, 1.0), 2.2);
+              reflectedLight.indirectDiffuse += diffuseColor.rgb * (furRim * 0.16);
+              `
+            );
         };
         furMat.userData = furUniforms;
 
         const furSkinnedMesh = new THREE.SkinnedMesh(furGeo, furMat);
         furSkinnedMesh.name = 'OrganicFurCoatMesh';
-        furSkinnedMesh.castShadow = true;
+        furSkinnedMesh.castShadow = false;
         furSkinnedMesh.receiveShadow = true;
         furSkinnedMesh.onBeforeRender = () => {
           furUniforms.uTime.value = performance.now() * 0.001;
@@ -7488,6 +8020,7 @@ export function buildCharacterRigAndMesh(
     const earBaseZ = doc.headForwardTilt - 0.01;
     const hasInnerEar = doc.innerEarEnabled !== false;
     const innerDepth = THREE.MathUtils.clamp(doc.innerEarDepth ?? 0.42, 0, 1);
+    const innerScale = THREE.MathUtils.clamp(doc.innerEarScale ?? 0.74, 0.25, 1.15);
     const inCol = hexToRgbTuple(doc.innerEarColor || '#F9A8D4');
 
     ([-1, 1] as const).forEach((side) => {
@@ -7512,7 +8045,7 @@ export function buildCharacterRigAndMesh(
               kind: 'ellipsoid',
               op: 'sub',
               a: [side * (headSideX + 0.019 * eScale), earBaseY, earBaseZ - 0.002 * eScale],
-              b: [0.015 * eScale, 0.028 * eScale, (0.012 + innerDepth * 0.022) * eScale],
+              b: [0.015 * eScale * innerScale, 0.028 * eScale * innerScale, (0.012 + innerDepth * 0.022) * eScale],
               startRadius: 0.02,
               midRadius: 0.02,
               endRadius: 0.02,
@@ -7526,7 +8059,7 @@ export function buildCharacterRigAndMesh(
             prims.push({
               kind: 'ellipsoid',
               a: [side * (headSideX + 0.018 * eScale), earBaseY, earBaseZ - 0.002 * eScale],
-              b: [0.013 * eScale, 0.024 * eScale, 0.008 * eScale],
+              b: [0.013 * eScale * innerScale, 0.024 * eScale * innerScale, 0.008 * eScale],
               startRadius: 0.02,
               midRadius: 0.02,
               endRadius: 0.02,
@@ -7561,12 +8094,12 @@ export function buildCharacterRigAndMesh(
             prims.push({
               kind: 'capsule',
               op: 'sub',
-              a: tupleVec(rootPt.clone().lerp(tipPt, 0.15)),
-              b: tupleVec(rootPt.clone().lerp(tipPt, 0.65)),
+              a: tupleVec(rootPt.clone().lerp(tipPt, 0.15 + (1 - innerScale) * 0.12)),
+              b: tupleVec(rootPt.clone().lerp(tipPt, 0.15 + 0.50 * innerScale)),
               oval: [0.92, 0.48],
-              startRadius: (0.022 + innerDepth * 0.012) * eScale,
-              midRadius: (0.015 + innerDepth * 0.009) * eScale,
-              endRadius: 0.003 * eScale,
+              startRadius: (0.022 + innerDepth * 0.012) * eScale * innerScale,
+              midRadius: (0.015 + innerDepth * 0.009) * eScale * innerScale,
+              endRadius: 0.003 * eScale * innerScale,
               curvature: -0.12,
               blendScale: 0.28,
               color: inCol,
@@ -7576,12 +8109,12 @@ export function buildCharacterRigAndMesh(
           } else {
             prims.push({
               kind: 'capsule',
-              a: tupleVec(rootPt.clone().lerp(tipPt, 0.16)),
-              b: tupleVec(rootPt.clone().lerp(tipPt, 0.64)),
+              a: tupleVec(rootPt.clone().lerp(tipPt, 0.16 + (1 - innerScale) * 0.12)),
+              b: tupleVec(rootPt.clone().lerp(tipPt, 0.16 + 0.48 * innerScale)),
               oval: [0.85, 0.45],
-              startRadius: 0.02 * eScale,
-              midRadius: 0.013 * eScale,
-              endRadius: 0.002 * eScale,
+              startRadius: 0.02 * eScale * innerScale,
+              midRadius: 0.013 * eScale * innerScale,
+              endRadius: 0.002 * eScale * innerScale,
               curvature: -0.12,
               blendScale: 0.24,
               color: inCol,
@@ -7633,16 +8166,17 @@ export function buildCharacterRigAndMesh(
         if (hasInnerEar) {
           const inBase = new THREE.Vector3(baseTop.x, baseTop.y + 0.018 * eScale, baseTop.z + 0.012 * eScale);
           const inMid = new THREE.Vector3(midPt.x, midPt.y + 0.01 * eScale, midPt.z + 0.012 * eScale);
+          const inMidScaled = inBase.clone().lerp(inMid, Math.max(0.35, innerScale));
           if (innerDepth > 0.04) {
             prims.push({
               kind: 'capsule',
               op: 'sub',
               a: tupleVec(inBase),
-              b: tupleVec(inMid),
+              b: tupleVec(inMidScaled),
               oval: [0.95, 0.4],
-              startRadius: (0.024 + innerDepth * 0.012) * eScale,
-              midRadius: (0.032 + innerDepth * 0.012) * eScale,
-              endRadius: 0.026 * eScale,
+              startRadius: (0.024 + innerDepth * 0.012) * eScale * innerScale,
+              midRadius: (0.032 + innerDepth * 0.012) * eScale * innerScale,
+              endRadius: 0.026 * eScale * innerScale,
               curvature: 0.16,
               blendScale: 0.28,
               color: inCol,
@@ -7653,11 +8187,11 @@ export function buildCharacterRigAndMesh(
             prims.push({
               kind: 'capsule',
               a: tupleVec(inBase.clone().add(new THREE.Vector3(0, 0, 0.006 * eScale))),
-              b: tupleVec(inMid.clone().add(new THREE.Vector3(0, 0, 0.006 * eScale))),
+              b: tupleVec(inMidScaled.clone().add(new THREE.Vector3(0, 0, 0.006 * eScale))),
               oval: [0.88, 0.36],
-              startRadius: 0.02 * eScale,
-              midRadius: 0.027 * eScale,
-              endRadius: 0.022 * eScale,
+              startRadius: 0.02 * eScale * innerScale,
+              midRadius: 0.027 * eScale * innerScale,
+              endRadius: 0.022 * eScale * innerScale,
               curvature: 0.16,
               blendScale: 0.26,
               color: inCol,
@@ -7703,16 +8237,17 @@ export function buildCharacterRigAndMesh(
         if (hasInnerEar) {
           const inA = baseTop.clone().add(new THREE.Vector3(0, -0.01, 0.012 * eScale));
           const inB = midPt.clone().add(new THREE.Vector3(0, 0, 0.012 * eScale));
+          const inBScaled = inA.clone().lerp(inB, Math.max(0.35, innerScale));
           if (innerDepth > 0.04) {
             prims.push({
               kind: 'capsule',
               op: 'sub',
               a: tupleVec(inA),
-              b: tupleVec(inB),
+              b: tupleVec(inBScaled),
               oval: [0.55, 1.1],
-              startRadius: (0.022 + innerDepth * 0.012) * eScale,
-              midRadius: (0.030 + innerDepth * 0.012) * eScale,
-              endRadius: 0.032 * eScale,
+              startRadius: (0.022 + innerDepth * 0.012) * eScale * innerScale,
+              midRadius: (0.030 + innerDepth * 0.012) * eScale * innerScale,
+              endRadius: 0.032 * eScale * innerScale,
               curvature: 0.18,
               blendScale: 0.28,
               color: inCol,
@@ -7723,11 +8258,11 @@ export function buildCharacterRigAndMesh(
             prims.push({
               kind: 'capsule',
               a: tupleVec(inA.clone().add(new THREE.Vector3(0, 0, 0.006 * eScale))),
-              b: tupleVec(inB.clone().add(new THREE.Vector3(0, 0, 0.006 * eScale))),
+              b: tupleVec(inBScaled.clone().add(new THREE.Vector3(0, 0, 0.006 * eScale))),
               oval: [0.5, 1.0],
-              startRadius: 0.019 * eScale,
-              midRadius: 0.025 * eScale,
-              endRadius: 0.028 * eScale,
+              startRadius: 0.019 * eScale * innerScale,
+              midRadius: 0.025 * eScale * innerScale,
+              endRadius: 0.028 * eScale * innerScale,
               curvature: 0.18,
               blendScale: 0.25,
               color: inCol,
@@ -7737,56 +8272,31 @@ export function buildCharacterRigAndMesh(
           }
         }
       } else if (doc.earStyle === 'squirrelRound') {
+        // High-res sculpted round bear/squirrel ears are attached directly to headB.bone in Step 4d
+        // Add only a small tucked ear-socket root blend inside the skull border so the ear base joins smoothly
         const earCtr = new THREE.Vector3(
           side * headSideX * 0.64,
           headTopY + doc.head.endRadius * 0.72,
           earBaseZ - 0.005
         );
+        const socketPt = new THREE.Vector3(
+          earCtr.x * 0.78,
+          earCtr.y - 0.018 * eScale,
+          earCtr.z - 0.004
+        );
         prims.push({
           kind: 'ellipsoid',
-          a: tupleVec(earCtr),
-          b: [0.054 * eScale, 0.058 * eScale, 0.028 * eScale],
-          startRadius: 0.05,
-          midRadius: 0.05,
-          endRadius: 0.05,
+          a: tupleVec(socketPt),
+          b: [0.022 * eScale, 0.024 * eScale, 0.016 * eScale],
+          startRadius: 0.02,
+          midRadius: 0.02,
+          endRadius: 0.02,
           curvature: 0,
-          blendScale: 0.36,
+          blendScale: 0.24,
           color: eCol,
           boneA: headB.index,
           seamZone: 88,
         });
-        if (hasInnerEar) {
-          if (innerDepth > 0.04) {
-            prims.push({
-              kind: 'ellipsoid',
-              op: 'sub',
-              a: [earCtr.x, earCtr.y, earCtr.z + (0.012 - innerDepth * 0.008) * eScale],
-              b: [0.038 * eScale, 0.042 * eScale, (0.016 + innerDepth * 0.026) * eScale],
-              startRadius: 0.04,
-              midRadius: 0.04,
-              endRadius: 0.04,
-              curvature: 0,
-              blendScale: 0.28,
-              color: inCol,
-              boneA: headB.index,
-              seamZone: 89,
-            });
-          } else {
-            prims.push({
-              kind: 'ellipsoid',
-              a: [earCtr.x, earCtr.y, earCtr.z + 0.014 * eScale],
-              b: [0.036 * eScale, 0.040 * eScale, 0.008 * eScale],
-              startRadius: 0.035,
-              midRadius: 0.035,
-              endRadius: 0.035,
-              curvature: 0,
-              blendScale: 0.22,
-              color: inCol,
-              boneA: headB.index,
-              seamZone: 89,
-            });
-          }
-        }
       } else if (doc.earStyle === 'catFoxTriangle' || doc.earStyle === 'animalPerk') {
         const baseTop = new THREE.Vector3(
           side * headSideX * 0.6,
@@ -7813,16 +8323,17 @@ export function buildCharacterRigAndMesh(
         if (hasInnerEar) {
           const inBase = baseTop.clone().add(new THREE.Vector3(0, 0.015 * eScale, 0.012 * eScale));
           const inTip = tipPt.clone().add(new THREE.Vector3(0, -0.018 * eScale, 0.012 * eScale));
+          const inTipScaled = inBase.clone().lerp(inTip, Math.max(0.35, innerScale));
           if (innerDepth > 0.04) {
             prims.push({
               kind: 'capsule',
               op: 'sub',
               a: tupleVec(inBase.clone().add(new THREE.Vector3(0, 0, -innerDepth * 0.008 * eScale))),
-              b: tupleVec(inTip.clone().add(new THREE.Vector3(0, 0, -innerDepth * 0.008 * eScale))),
+              b: tupleVec(inTipScaled.clone().add(new THREE.Vector3(0, 0, -innerDepth * 0.008 * eScale))),
               oval: [1.02, 0.50],
-              startRadius: (0.028 + innerDepth * 0.01) * eScale,
-              midRadius: (0.020 + innerDepth * 0.008) * eScale,
-              endRadius: 0.005 * eScale,
+              startRadius: (0.028 + innerDepth * 0.01) * eScale * innerScale,
+              midRadius: (0.020 + innerDepth * 0.008) * eScale * innerScale,
+              endRadius: 0.005 * eScale * innerScale,
               curvature: -0.08,
               blendScale: 0.28,
               color: inCol,
@@ -7833,11 +8344,11 @@ export function buildCharacterRigAndMesh(
             prims.push({
               kind: 'capsule',
               a: tupleVec(inBase),
-              b: tupleVec(inTip),
+              b: tupleVec(inTipScaled),
               oval: [0.95, 0.44],
-              startRadius: 0.026 * eScale,
-              midRadius: 0.018 * eScale,
-              endRadius: 0.004 * eScale,
+              startRadius: 0.026 * eScale * innerScale,
+              midRadius: 0.018 * eScale * innerScale,
+              endRadius: 0.004 * eScale * innerScale,
               curvature: -0.08,
               blendScale: 0.24,
               color: inCol,
@@ -7872,16 +8383,17 @@ export function buildCharacterRigAndMesh(
         if (hasInnerEar) {
           const inBase = baseTop.clone().add(new THREE.Vector3(0, 0.012 * eScale, 0.012 * eScale));
           const inTip = tipPt.clone().add(new THREE.Vector3(0, -0.015 * eScale, 0.012 * eScale));
+          const inTipScaled = inBase.clone().lerp(inTip, Math.max(0.35, innerScale));
           if (innerDepth > 0.04) {
             prims.push({
               kind: 'capsule',
               op: 'sub',
               a: tupleVec(inBase),
-              b: tupleVec(inTip),
+              b: tupleVec(inTipScaled),
               oval: [0.75, 0.55],
-              startRadius: (0.022 + innerDepth * 0.006) * eScale,
-              midRadius: (0.022 + innerDepth * 0.006) * eScale,
-              endRadius: 0.006 * eScale,
+              startRadius: (0.022 + innerDepth * 0.006) * eScale * innerScale,
+              midRadius: (0.022 + innerDepth * 0.006) * eScale * innerScale,
+              endRadius: 0.006 * eScale * innerScale,
               curvature: 0.16,
               blendScale: 0.3,
               color: eCol,
@@ -7891,11 +8403,11 @@ export function buildCharacterRigAndMesh(
           prims.push({
             kind: 'capsule',
             a: tupleVec(inBase.clone().add(new THREE.Vector3(0, 0, -innerDepth * 0.007 * eScale))),
-            b: tupleVec(inTip.clone().add(new THREE.Vector3(0, 0, -innerDepth * 0.007 * eScale))),
+            b: tupleVec(inTipScaled.clone().add(new THREE.Vector3(0, 0, -innerDepth * 0.007 * eScale))),
             oval: [0.7, 0.5],
-            startRadius: 0.02 * eScale,
-            midRadius: 0.02 * eScale,
-            endRadius: 0.005 * eScale,
+            startRadius: 0.02 * eScale * innerScale,
+            midRadius: 0.02 * eScale * innerScale,
+            endRadius: 0.005 * eScale * innerScale,
             curvature: 0.16,
             blendScale: 0.24,
             color: inCol,
@@ -7939,16 +8451,17 @@ export function buildCharacterRigAndMesh(
         if (hasInnerEar) {
           const inA = rootPt.clone().add(new THREE.Vector3(0, 0, 0.012 * eScale));
           const inB = midPt.clone().add(new THREE.Vector3(0, 0, 0.012 * eScale));
+          const inBScaled = inA.clone().lerp(inB, Math.max(0.35, innerScale));
           if (innerDepth > 0.04) {
             prims.push({
               kind: 'capsule',
               op: 'sub',
               a: tupleVec(inA),
-              b: tupleVec(inB),
+              b: tupleVec(inBScaled),
               oval: [0.75, 1.05],
-              startRadius: (0.022 + innerDepth * 0.006) * eScale,
-              midRadius: (0.028 + innerDepth * 0.006) * eScale,
-              endRadius: 0.03 * eScale,
+              startRadius: (0.022 + innerDepth * 0.006) * eScale * innerScale,
+              midRadius: (0.028 + innerDepth * 0.006) * eScale * innerScale,
+              endRadius: 0.03 * eScale * innerScale,
               curvature: 0.14,
               blendScale: 0.3,
               color: eCol,
@@ -7958,11 +8471,11 @@ export function buildCharacterRigAndMesh(
           prims.push({
             kind: 'capsule',
             a: tupleVec(inA.clone().add(new THREE.Vector3(0, 0, (0.011 - innerDepth * 0.007) * eScale))),
-            b: tupleVec(inB.clone().add(new THREE.Vector3(0, 0, (0.011 - innerDepth * 0.007) * eScale))),
+            b: tupleVec(inBScaled.clone().add(new THREE.Vector3(0, 0, (0.011 - innerDepth * 0.007) * eScale))),
             oval: [0.7, 1.0],
-            startRadius: 0.02 * eScale,
-            midRadius: 0.024 * eScale,
-            endRadius: 0.026 * eScale,
+            startRadius: 0.02 * eScale * innerScale,
+            midRadius: 0.024 * eScale * innerScale,
+            endRadius: 0.026 * eScale * innerScale,
             curvature: 0.14,
             blendScale: 0.24,
             color: inCol,
@@ -7991,16 +8504,17 @@ export function buildCharacterRigAndMesh(
         if (hasInnerEar) {
           const inA = rootPt.clone().add(new THREE.Vector3(0, 0, 0.01 * eScale));
           const inB = wingEnd.clone().lerp(rootPt, 0.25).add(new THREE.Vector3(0, 0, 0.01 * eScale));
+          const inBScaled = inA.clone().lerp(inB, Math.max(0.35, innerScale));
           if (innerDepth > 0.04) {
             prims.push({
               kind: 'capsule',
               op: 'sub',
               a: tupleVec(inA),
-              b: tupleVec(inB),
+              b: tupleVec(inBScaled),
               oval: [0.9, 0.38],
-              startRadius: (0.026 + innerDepth * 0.006) * eScale,
-              midRadius: (0.04 + innerDepth * 0.008) * eScale,
-              endRadius: 0.008 * eScale,
+              startRadius: (0.026 + innerDepth * 0.006) * eScale * innerScale,
+              midRadius: (0.04 + innerDepth * 0.008) * eScale * innerScale,
+              endRadius: 0.008 * eScale * innerScale,
               curvature: 0.22,
               blendScale: 0.3,
               color: eCol,
@@ -8010,11 +8524,11 @@ export function buildCharacterRigAndMesh(
           prims.push({
             kind: 'capsule',
             a: tupleVec(inA.clone().add(new THREE.Vector3(0, 0, (0.009 - innerDepth * 0.006) * eScale))),
-            b: tupleVec(inB.clone().add(new THREE.Vector3(0, 0, (0.009 - innerDepth * 0.006) * eScale))),
+            b: tupleVec(inBScaled.clone().add(new THREE.Vector3(0, 0, (0.009 - innerDepth * 0.006) * eScale))),
             oval: [0.85, 0.34],
-            startRadius: 0.024 * eScale,
-            midRadius: 0.036 * eScale,
-            endRadius: 0.006 * eScale,
+            startRadius: 0.024 * eScale * innerScale,
+            midRadius: 0.036 * eScale * innerScale,
+            endRadius: 0.006 * eScale * innerScale,
             curvature: 0.22,
             blendScale: 0.24,
             color: inCol,
@@ -8472,7 +8986,9 @@ export function buildCharacterRigAndMesh(
 
   // 4. Evaluate SDF & Polygonize Seamless Clay Mesh via Marching Cubes
   const evaluator = new SdfFieldEvaluator(prims, doc.blendSmoothness);
-  const needPartMasks = includeEditorGuides || ext.surfaceCoat.mode.startsWith('fur');
+  const isFeatherCoat = ext.surfaceCoat.mode.startsWith('feathers');
+  const isFurCoat = ext.surfaceCoat.mode.startsWith('fur');
+  const needPartMasks = includeEditorGuides || isFurCoat || isFeatherCoat;
   const mcResult = polygonizeSdfToGeometry(evaluator, bones.length, resolution, needPartMasks);
   if (doc.sculptData && doc.sculptData.enabled) {
     applyMonsterSculptData(mcResult.geometry, doc.sculptData, resolution);
@@ -8502,6 +9018,85 @@ export function buildCharacterRigAndMesh(
     }
   }
 
+  const excludedCoatBones = new Set<number>([
+    lFootB.index,
+    rFootB.index,
+    ...(doc.handStyle === 'birdWing'
+      ? (isFeatherCoat || isFurCoat ? [] : [lHandB.index, rHandB.index])
+      : doc.handStyle === 'hoof'
+        ? [lHandB.index, rHandB.index]
+        : []),
+  ]);
+
+  // Build per-vertex fur undercoat mask (aFurCover) so bare zones (inner ear, eyeballs, excluded limbs, disabled muzzle/belly) stay clean
+  if (isFurCoat || isFeatherCoat) {
+    const gPos = mcResult.geometry.attributes.position as THREE.BufferAttribute;
+    const gNorm = mcResult.geometry.attributes.normal as THREE.BufferAttribute;
+    const gSkinIdx = mcResult.geometry.attributes.skinIndex as THREE.BufferAttribute;
+    const vCnt = gPos.count;
+    const furCover = new Float32Array(vCnt);
+    const pw = mcResult.partWeights;
+    const sz = mcResult.seamZones;
+    const muzOn = ext.surfaceCoat.muzzleFurEnabled !== false && (ext.surfaceCoat.muzzleFurLength ?? 0.3) > 0.02;
+    const belOn = ext.surfaceCoat.bellyFurEnabled !== false && (ext.surfaceCoat.bellyFurLength ?? 1.0) > 0.02;
+    const innerOn = Boolean(ext.surfaceCoat.innerEarFurEnabled) && (ext.surfaceCoat.earFurLengthScale ?? 0.26) > 0.015;
+    const outerEarOn = (ext.surfaceCoat.earFurLengthScale ?? 0.26) > 0.015;
+    const eyeSp = doc.eyeSpacing;
+    const eyeYPos = headCenterY + doc.eyeHeight;
+    const eyeR = Math.max(0.032, doc.eyeSize * 0.92);
+    const eyeZ = baseHeadDepthZ;
+
+    for (let vi = 0; vi < vCnt; vi++) {
+      if (excludedCoatBones.has(gSkinIdx.getX(vi))) {
+        furCover[vi] = 0;
+        continue;
+      }
+      const zone = sz && vi < sz.length ? sz[vi] : -1;
+      if (zone === 89 && !innerOn) {
+        furCover[vi] = 0;
+        continue;
+      }
+      if (zone === 88 && !outerEarOn) {
+        furCover[vi] = 0.35;
+        continue;
+      }
+      if (zone >= 100 && zone <= 104 && !muzOn) {
+        furCover[vi] = 0;
+        continue;
+      }
+      if (zone === 90 && !belOn) {
+        furCover[vi] = 0;
+        continue;
+      }
+      if (pw && vi * 15 + 14 < pw.length) {
+        const wMuz = pw[vi * 15 + 3] / 255;
+        const wBel = pw[vi * 15 + 6] / 255;
+        if (!muzOn && wMuz > 0.32) {
+          furCover[vi] = 0;
+          continue;
+        }
+        if (!belOn && wBel > 0.45 && gPos.getZ(vi) > 0.02) {
+          furCover[vi] = 0;
+          continue;
+        }
+      }
+      const nz = gNorm.getZ(vi);
+      if (nz > 0.35) {
+        const vx = gPos.getX(vi);
+        const vy = gPos.getY(vi);
+        const vz = gPos.getZ(vi);
+        const dL = Math.hypot(vx - eyeSp, vy - eyeYPos, vz - eyeZ);
+        const dR = Math.hypot(vx + eyeSp, vy - eyeYPos, vz - eyeZ);
+        if (Math.min(dL, dR) < eyeR * 0.92) {
+          furCover[vi] = 0;
+          continue;
+        }
+      }
+      furCover[vi] = 1.0;
+    }
+    mcResult.geometry.setAttribute('aFurCover', new THREE.BufferAttribute(furCover, 1));
+  }
+
   const bodyMat = createClayMaterial(doc.materialFinish);
   const coatTextures = createSurfaceCoatTextures(ext.surfaceCoat);
   if (coatTextures) {
@@ -8513,12 +9108,109 @@ export function buildCharacterRigAndMesh(
       bodyMat.roughness = 0.42;
       bodyMat.metalness = 0.08;
     } else {
-      // 3D physical fur provides the full strand volume & locks.
       bodyMat.bumpMap = coatTextures.bumpMap;
-      bodyMat.bumpScale = coatTextures.bumpScale * 0.4;
+      bodyMat.bumpScale = coatTextures.bumpScale * 0.55;
       bodyMat.roughnessMap = coatTextures.roughnessMap;
-      bodyMat.roughness = 0.82;
+      bodyMat.roughness = 0.84;
       bodyMat.metalness = 0.0;
+
+      // Bind-pose-space procedural velvety fur undercoat so short/thin fur NEVER exposes bare plastic patches
+      if (isFurCoat && ext.surfaceCoat.intensity > 0.05) {
+        const undercoatUniforms = {
+          uFurTipColor: { value: new THREE.Color(ext.surfaceCoat.tipColor || '#FDE68A') },
+          uFurTipBlend: { value: THREE.MathUtils.clamp(ext.surfaceCoat.tipBlend ?? 0.62, 0, 1) },
+          uFurContrast: { value: THREE.MathUtils.clamp(ext.surfaceCoat.textureContrast ?? 1.0, 0.1, 1.5) },
+          uFurScale: { value: THREE.MathUtils.clamp(ext.surfaceCoat.scaleSize ?? 1.0, 0.4, 2.2) },
+          uFurBaseOverride: {
+            value: new THREE.Color(ext.surfaceCoat.baseColor || doc.torso.color),
+          },
+          uFurUseBaseOverride: {
+            value: ext.surfaceCoat.useCustomBaseColor ? 1.0 : 0.0,
+          },
+        };
+        bodyMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uFurTipColor = undercoatUniforms.uFurTipColor;
+          shader.uniforms.uFurTipBlend = undercoatUniforms.uFurTipBlend;
+          shader.uniforms.uFurContrast = undercoatUniforms.uFurContrast;
+          shader.uniforms.uFurScale = undercoatUniforms.uFurScale;
+          shader.uniforms.uFurBaseOverride = undercoatUniforms.uFurBaseOverride;
+          shader.uniforms.uFurUseBaseOverride = undercoatUniforms.uFurUseBaseOverride;
+          shader.vertexShader = `
+            attribute float aFurCover;
+            varying vec3 vFurBindPos;
+            varying float vFurCover;
+            ${shader.vertexShader}
+          `.replace(
+            '#include <begin_vertex>',
+            `
+            #include <begin_vertex>
+            vFurBindPos = position;
+            vFurCover = aFurCover;
+            `
+          );
+          shader.fragmentShader = `
+            uniform vec3 uFurTipColor;
+            uniform float uFurTipBlend;
+            uniform float uFurContrast;
+            uniform float uFurScale;
+            uniform vec3 uFurBaseOverride;
+            uniform float uFurUseBaseOverride;
+            varying vec3 vFurBindPos;
+            varying float vFurCover;
+
+            float makerFurHash31(vec3 p) {
+              p = fract(p * 0.1031);
+              p += dot(p, p.yzx + 33.33);
+              return fract((p.x + p.y) * p.z);
+            }
+            float makerFurNoise3(vec3 p) {
+              vec3 i = floor(p);
+              vec3 f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(
+                mix(mix(makerFurHash31(i), makerFurHash31(i + vec3(1.0, 0.0, 0.0)), f.x),
+                    mix(makerFurHash31(i + vec3(0.0, 1.0, 0.0)), makerFurHash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+                mix(mix(makerFurHash31(i + vec3(0.0, 0.0, 1.0)), makerFurHash31(i + vec3(1.0, 0.0, 1.0)), f.x),
+                    mix(makerFurHash31(i + vec3(0.0, 1.0, 1.0)), makerFurHash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+                f.z
+              );
+            }
+            ${shader.fragmentShader}
+          `
+            .replace(
+              '#include <color_fragment>',
+              `
+              #include <color_fragment>
+              if (vFurCover > 0.01) {
+                vec3 fp = vFurBindPos * (118.0 / max(0.45, uFurScale));
+                vec3 fiberCoord = vec3(fp.x * 2.1, fp.y * 0.48, fp.z * 2.1);
+                float n1 = makerFurNoise3(fiberCoord);
+                float n2 = makerFurNoise3(fiberCoord * 2.6 + vec3(7.1, 3.7, 5.3));
+                float n3 = makerFurNoise3(fiberCoord * 5.2 + vec3(1.9, 11.3, 4.7));
+                float strand = clamp(n1 * 0.52 + n2 * 0.30 + n3 * 0.18, 0.0, 1.0);
+                vec3 rootBase = mix(diffuseColor.rgb, uFurBaseOverride, uFurUseBaseOverride);
+                vec3 shadowRoot = rootBase * mix(0.84, 0.66, clamp(uFurContrast, 0.0, 1.4));
+                vec3 tipCol = mix(rootBase, uFurTipColor, clamp(uFurTipBlend * 0.78, 0.0, 0.92));
+                vec3 midFurFill = mix(rootBase * 0.88, tipCol, 0.42);
+                float fiberT = smoothstep(0.18, 0.84, strand);
+                vec3 furUndercoat = mix(shadowRoot, tipCol, fiberT * (0.65 + 0.35 * clamp(uFurContrast, 0.0, 1.4)));
+                furUndercoat = mix(midFurFill, furUndercoat, 0.78);
+                diffuseColor.rgb = mix(diffuseColor.rgb, furUndercoat, vFurCover);
+              }
+              `
+            )
+            .replace(
+              '#include <lights_fragment_end>',
+              `
+              #include <lights_fragment_end>
+              if (vFurCover > 0.01) {
+                float rimSheen = pow(1.0 - clamp(abs(dot(geometryNormal, geometryViewDir)), 0.0, 1.0), 2.4);
+                reflectedLight.indirectDiffuse += uFurTipColor * (rimSheen * 0.14 * vFurCover);
+              }
+              `
+            );
+        };
+      }
     }
   }
   const skinnedMesh = new THREE.SkinnedMesh(mcResult.geometry, bodyMat);
@@ -8530,6 +9222,54 @@ export function buildCharacterRigAndMesh(
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   skinnedMesh.bind(skeleton);
+
+  // Attach high-resolution sculpted round bear/squirrel ears to headB.bone and register them as fur hosts
+  const extraFurHosts: ExtraFurHostGeo[] = [];
+  const earCentersWorld: THREE.Vector3[] = [];
+  if (doc.earStyle === 'squirrelRound') {
+    const eScale = doc.earSize;
+    const headSideX = doc.head.midRadius * (doc.head.squashX ?? 1) * 0.88;
+    const earBaseZ = doc.headForwardTilt - 0.01;
+    const hasInnerEar = doc.innerEarEnabled !== false;
+    const innerDepth = THREE.MathUtils.clamp(doc.innerEarDepth ?? 0.42, 0, 1);
+    const innerScale = THREE.MathUtils.clamp(doc.innerEarScale ?? 0.74, 0.25, 1.15);
+    const inColHex = doc.innerEarColor || '#F9A8D4';
+
+    ([-1, 1] as const).forEach((side) => {
+      const earCtr = new THREE.Vector3(
+        side * headSideX * 0.64,
+        headTopY + doc.head.endRadius * 0.72,
+        earBaseZ - 0.005
+      );
+      earCentersWorld.push(earCtr);
+      const { geometry: earGeo, seamZones: earSeamZones } = buildSculptedRoundEarGeometry(
+        eScale,
+        doc.earColor,
+        inColHex,
+        hasInnerEar,
+        innerDepth,
+        innerScale,
+        ext.surfaceCoat
+      );
+      const earMesh = new THREE.Mesh(earGeo, bodyMat);
+      earMesh.name = side === 1 ? 'SculptedLeftRoundEar' : 'SculptedRightRoundEar';
+      earMesh.position.copy(earCtr).sub(headPos);
+      earMesh.rotation.z = -side * doc.earTilt * 0.35;
+      earMesh.rotation.y = side * 0.14;
+      earMesh.castShadow = true;
+      earMesh.receiveShadow = true;
+      headB.bone.add(earMesh);
+      earMesh.updateMatrixWorld(true);
+
+      extraFurHosts.push({
+        geometry: earGeo,
+        boneIndex: headB.index,
+        worldMatrix: earMesh.matrixWorld.clone(),
+        seamZones: earSeamZones,
+        earCenterWorld: earCtr,
+      });
+    });
+  }
 
   // 4a. Attach high-resolution sculpted 3D layered wing feathers onto the arm bones when handStyle === 'birdWing'
   if (doc.handStyle === 'birdWing') {
@@ -8753,17 +9493,6 @@ export function buildCharacterRigAndMesh(
   }
 
   // 4c. Attach bone-skinned 3D grass-style fur coat / scale shingles & dorsal spikes/quills
-  const isFeatherCoat = ext.surfaceCoat.mode.startsWith('feathers');
-  const isFurCoat = ext.surfaceCoat.mode.startsWith('fur');
-  const excludedCoatBones = new Set<number>([
-    lFootB.index,
-    rFootB.index,
-    ...(doc.handStyle === 'birdWing'
-      ? (isFeatherCoat || isFurCoat ? [] : [lHandB.index, rHandB.index])
-      : doc.handStyle === 'hoof'
-        ? [lHandB.index, rHandB.index]
-        : []),
-  ]);
   buildSurfaceCoatAndSpikes(
     root,
     skeleton,
@@ -8782,8 +9511,12 @@ export function buildCharacterRigAndMesh(
       hasMuzzle,
       muzzleEndPt,
       eyeCenterZ: baseHeadDepthZ,
+      mouthAnchorY,
+      earCenters: earCentersWorld,
+      earRadius: 0.064 * doc.earSize,
     },
-    mcResult.seamZones
+    mcResult.seamZones,
+    extraFurHosts
   );
 
   // 5. Surface-Mounted Facial Features (Parented to Head Bone)
