@@ -1022,8 +1022,8 @@ export function createFurArchetypePreset(
         faceDensityScale: 1.65,
         torsoLengthScale: 1.18,
         torsoDensityScale: 1.38,
-        limbLengthScale: 1.04,
-        limbDensityScale: 1.28,
+        limbLengthScale: 0.88,
+        limbDensityScale: 1.48,
         tailLengthScale: 1.1,
         tailDensityScale: 1.3,
         muzzleFurEnabled: true,
@@ -4987,7 +4987,8 @@ function buildSurfaceCoatAndSpikes(
     earRadius?: number;
   },
   seamZones?: Int16Array,
-  extraFurHosts?: ExtraFurHostGeo[]
+  extraFurHosts?: ExtraFurHostGeo[],
+  sdfEvaluator?: SdfFieldEvaluator
 ): void {
   const wantCoat = coat.mode !== 'none' && coat.intensity > 0.05;
   const wantSpikes = spikes.enabled;
@@ -5256,6 +5257,9 @@ function buildSurfaceCoatAndSpikes(
                     : 1.0,
           muzzleWeight: isMuzzleSeam ? 1.0 : 0,
           faceWeight: 0,
+          limbWeight: 0,
+          upperArmWeight: 0,
+          neckWeight: 0,
         };
       }
       const base = vIdx * 15;
@@ -5284,6 +5288,8 @@ function buildSurfaceCoatAndSpikes(
       const nTorso = wTorso / totalW;
       const nLimb = wLimb / totalW;
       const nTail = wTail / totalW;
+      const nUpperArm = (partWeights[base + 8] + partWeights[base + 13]) / 255 / totalW;
+      const nNeck = (partWeights[base + 4] / 255) / totalW;
 
       const isMuzzle = isMuzzleSeam || nMuzzle > 0.38;
       const isFace = nHead > 0.35 && !isMuzzle && !isOuterEar && !isInnerEar;
@@ -5363,6 +5369,9 @@ function buildSurfaceCoatAndSpikes(
         densityMult: Math.max(0, densMult),
         muzzleWeight: isMuzzleSeam ? 1.0 : nMuzzle,
         faceWeight: nHead,
+        limbWeight: nLimb,
+        upperArmWeight: nUpperArm,
+        neckWeight: nNeck,
       };
     };
 
@@ -5432,11 +5441,16 @@ function buildSurfaceCoatAndSpikes(
 
       const avgLen = (m0.lenMult + m1.lenMult + m2.lenMult) / 3;
       const avgThick = (m0.thickMult + m1.thickMult + m2.thickMult) / 3;
-      // Regional adaptive compensation: shorter/thinner regions (face, muzzle, ears) receive extra sample weight so they never look sparse
+      const avgUpperArm = (m0.upperArmWeight + m1.upperArmWeight + m2.upperArmWeight) / 3;
+      const avgLimb = (m0.limbWeight + m1.limbWeight + m2.limbWeight) / 3;
+      const avgNeck = (m0.neckWeight + m1.neckWeight + m2.neckWeight) / 3;
+      // Regional adaptive compensation: shorter/thinner regions + narrow upper-arms/neck that stretch during idle pose get extra root density
+      const limbStretchBoost = 1.0 + avgUpperArm * 0.55 + avgLimb * 0.22 + avgNeck * 0.25;
       const localCompensation = THREE.MathUtils.clamp(
-        1.0 / Math.max(0.28, Math.pow(Math.max(0.12, avgLen) * Math.max(0.22, avgThick), 0.46)),
+        (1.0 / Math.max(0.28, Math.pow(Math.max(0.12, avgLen) * Math.max(0.22, avgThick), 0.46))) *
+          limbStretchBoost,
         1.0,
-        2.65
+        2.85
       );
       const weight = area * Math.max(0.25, avgDens) * localCompensation;
       totalAreaWeight += weight;
@@ -5582,8 +5596,17 @@ function buildSurfaceCoatAndSpikes(
       const midCol = new THREE.Color();
       const tipColFinal = new THREE.Color();
       const flowDir = new THREE.Vector3();
+      const bodyFlowTarget = new THREE.Vector3();
+      const midFlowDir = new THREE.Vector3();
+      const tipFlowDir = new THREE.Vector3();
+      const pMid = new THREE.Vector3();
+      const pTip = new THREE.Vector3();
       const sideDir = new THREE.Vector3();
       const bladeNorm = new THREE.Vector3();
+      const lUpperArmIdx = boneIndexByName.get('LeftUpperArm') ?? -1;
+      const rUpperArmIdx = boneIndexByName.get('RightUpperArm') ?? -1;
+      const lUpperArmPos = lUpperArmIdx >= 0 ? boneWorldPos[lUpperArmIdx] : null;
+      const rUpperArmPos = rUpperArmIdx >= 0 ? boneWorldPos[rUpperArmIdx] : null;
 
       // Unbiased per-triangle stratified sampling eliminates Marching Cubes scanline stripes / Moiré bald gaps
       const stepWeight = totalAreaWeight / targetSamples;
@@ -5726,12 +5749,55 @@ function buildSurfaceCoatAndSpikes(
             sw3 = tri.sourceSkinW.getW(domVert);
           }
 
-          // Compute anatomical contour flow direction
-          const baseBoneFlow = boneFlowDirs[domBone] ?? downVec;
-          flowDir.copy(baseBoneFlow);
+          // Compute smooth multi-bone contour flow direction (eliminates abrupt shoulder & neck flow seams)
+          if (tri.sourceSkinIdx && tri.sourceSkinW) {
+            flowDir.set(0, 0, 0);
+            flowDir
+              .addScaledVector(boneFlowDirs[si0] ?? downVec, sw0)
+              .addScaledVector(boneFlowDirs[si1] ?? downVec, sw1)
+              .addScaledVector(boneFlowDirs[si2] ?? downVec, sw2)
+              .addScaledVector(boneFlowDirs[si3] ?? downVec, sw3);
+            if (flowDir.lengthSq() > 1e-6) {
+              flowDir.normalize();
+            } else {
+              flowDir.copy(boneFlowDirs[domBone] ?? downVec);
+            }
+          } else {
+            flowDir.copy(boneFlowDirs[domBone] ?? downVec);
+          }
+
+          const sampleLimbWeight = tri.m0.limbWeight * u + tri.m1.limbWeight * v + tri.m2.limbWeight * w;
+          const sampleUpperArmWeight =
+            tri.m0.upperArmWeight * u + tri.m1.upperArmWeight * v + tri.m2.upperArmWeight * w;
+          const sampleNeckWeight = tri.m0.neckWeight * u + tri.m1.neckWeight * v + tri.m2.neckWeight * w;
+
+          // Shoulder-cap & deltoid rim detection: keep rigid shoulder-shelf fur draping DOWNWARD along the torso/deltoid, never pulled sideways
+          let shoulderRimT = 0;
+          const shoulderAnchor = samplePos.x >= 0 ? lUpperArmPos : rUpperArmPos;
+          const armIdxForSide = samplePos.x >= 0 ? lUpperArmIdx : rUpperArmIdx;
+          if (!tri.isOuterEar && !isFeathers && shoulderAnchor && armIdxForSide >= 0) {
+            const absShX = Math.max(0.08, Math.abs(shoulderAnchor.x));
+            const dxSh = Math.abs(samplePos.x) - absShX * 0.50;
+            const dySh = Math.abs(samplePos.y - shoulderAnchor.y);
+            if (dxSh > 0 && dySh < 0.11) {
+              shoulderRimT =
+                THREE.MathUtils.smoothstep(dxSh, 0, absShX * 0.55) *
+                (1 - THREE.MathUtils.smoothstep(dySh, 0.035, 0.11));
+              if (shoulderRimT > 0.02 && sampleLimbWeight < 0.55) {
+                flowDir.lerp(downVec, shoulderRimT * 0.82).normalize();
+              }
+            }
+          }
 
           const domBoneName = bones[domBone]?.name || '';
           const isArmOrWingBone = domBoneName.includes('Arm') || domBoneName.includes('Hand');
+          const isHeadRegion =
+            tri.isOuterEar ||
+            isFeathers ||
+            tri.muzzleWeight > 0.3 ||
+            samplePos.y > headCenterY + 0.015 ||
+            (tri.faceWeight > 0.35 && sampleNeckWeight < 0.35);
+
           if (tri.isOuterEar && tri.earCenterWorld) {
             // Outer ear fur flows radially outward & backward (-Z) away from the ear dish so it never covers the inner ear recess!
             const fromEar = new THREE.Vector3().subVectors(samplePos, tri.earCenterWorld);
@@ -5759,7 +5825,7 @@ function buildSurfaceCoatAndSpikes(
             const backZ = THREE.MathUtils.lerp(-0.88, -0.68, foreheadT);
             const crownFlow = new THREE.Vector3(smoothSideX * 0.32, upBackY, backZ).normalize();
             flowDir.lerp(crownFlow, 0.84).normalize();
-          } else if (tri.faceWeight > 0.35) {
+          } else if (tri.faceWeight > 0.35 && sampleNeckWeight < 0.35) {
             // Face & cheeks flow downward and gently outward toward the cheek contours
             const smoothSideX = samplePos.x / Math.hypot(samplePos.x, 0.055);
             const cheekSweep = new THREE.Vector3(smoothSideX * 0.34, -0.90, -0.25).normalize();
@@ -5768,6 +5834,15 @@ function buildSurfaceCoatAndSpikes(
 
           if (eyePartDir) {
             flowDir.lerp(eyePartDir, 0.68).normalize();
+          }
+
+          // Ideal draped body-contour target direction BEFORE tangent-plane projection
+          if (isHeadRegion) {
+            bodyFlowTarget.copy(flowDir);
+          } else if (sampleLimbWeight > 0.42 && !domBoneName.includes('Chest')) {
+            bodyFlowTarget.copy(boneFlowDirs[domBone] ?? downVec);
+          } else {
+            bodyFlowTarget.copy(downVec);
           }
 
           // Project flowDir onto the surface tangent plane at samplePos
@@ -5788,22 +5863,31 @@ function buildSurfaceCoatAndSpikes(
           }
 
           // Clumping / lock grouping: nearby strands share a subtle coherent wave azimuth
+          // Attenuate wave parting on narrow limbs & center throat so fur never parts open into bare stripes
+          const centerThroatHold = sampleNeckWeight > 0.2 && Math.abs(samplePos.x) < 0.055 ? 0.55 : 1.0;
+          const limbFlowCalm = THREE.MathUtils.lerp(1.0, 0.55, Math.max(sampleLimbWeight, shoulderRimT)) * centerThroatHold;
           const clumpWave =
             Math.sin(samplePos.y * 24 + samplePos.x * 18 + samplePos.z * 22) *
             0.22 *
-            clumpiness;
-          const randomJitter = (h3 - 0.5) * 0.22 * (1 - clumpiness * 0.45);
+            clumpiness *
+            limbFlowCalm;
+          const randomJitter = (h3 - 0.5) * 0.22 * (1 - clumpiness * 0.45) * limbFlowCalm;
 
           sideDir.crossVectors(sampleNorm, flowDir).normalize();
           flowDir.addScaledVector(sideDir, clumpWave + randomJitter).normalize();
           sideDir.crossVectors(sampleNorm, flowDir).normalize();
 
-          // Soft-to-Firm flow control with guaranteed positive surface clearance so blades NEVER bury inside skin
-          const normalLift = isFeathers
+          // Soft-to-Firm flow control, calibrated for narrow limb/shoulder curvature so arms hug sleekly instead of sticking out like spikes
+          const contourHugAtten = isFeathers
+            ? 1.0
+            : THREE.MathUtils.lerp(1.0, 0.28, Math.min(1.0, sampleLimbWeight * 1.15 + sampleUpperArmWeight * 0.28)) *
+              THREE.MathUtils.lerp(1.0, 0.32, shoulderRimT) *
+              THREE.MathUtils.lerp(1.0, 0.58, Math.min(1.0, sampleNeckWeight * 1.4));
+          const normalLift = (isFeathers
             ? THREE.MathUtils.lerp(0.06, 0.32, Math.pow(firmness, 1.25))
-            : THREE.MathUtils.lerp(0.11, 0.72, Math.pow(firmness, 1.25));
+            : THREE.MathUtils.lerp(0.10, 0.64, Math.pow(firmness, 1.25))) * contourHugAtten;
           const gravityDroop = THREE.MathUtils.lerp(0.24, -0.05, firmness);
-          const archMult = THREE.MathUtils.lerp(0.24, 1.0, firmness);
+          const archMult = THREE.MathUtils.lerp(0.22, 0.92, firmness) * contourHugAtten;
 
           const tuftLen =
             masterLen *
@@ -5835,14 +5919,19 @@ function buildSurfaceCoatAndSpikes(
           midCol.copy(sampleCol).lerp(activeTipCol, tipBlend * 0.36);
           tipColFinal.copy(sampleCol).lerp(activeTipCol, tipBlend);
 
-          const splayFactor = THREE.MathUtils.lerp(1.05, 0.36, clumpiness);
+          const splayFactor =
+            THREE.MathUtils.lerp(1.05, 0.36, clumpiness) *
+            THREE.MathUtils.lerp(1.0, 0.68, Math.max(sampleLimbWeight, shoulderRimT));
           const barySpreadBlend = !isFeathers && bladesPerSpot > 1 ? Math.min(0.88, furSpread * 0.85) : 0;
+          const limbSpreadScale = THREE.MathUtils.lerp(1.0, 0.72, Math.max(sampleLimbWeight, shoulderRimT));
           const tangentSpreadAmp =
             !isFeathers && !tri.isOuterEar
               ? (tri.muzzleWeight > 0.35 || tri.faceWeight > 0.35 ? 0.0042 : 0.0068) *
+                limbSpreadScale *
                 Math.max(0, furSpread - 0.15) *
                 scaleSize
               : 0;
+          const curvK = THREE.MathUtils.lerp(3.8, 10.8, Math.max(sampleLimbWeight, tri.muzzleWeight));
 
           // Emit either 1 independent evenly-scattered strand per root sample (full coverage) or 2-4 clustered blades when furSpread is low
           for (let bi = 0; bi < bladesPerSpot; bi++) {
@@ -5867,7 +5956,7 @@ function buildSurfaceCoatAndSpikes(
                 const offSide = (hb3 - 0.5) * 2.0 * tangentSpreadAmp;
                 const offFlow = (hb4 - 0.5) * 2.0 * tangentSpreadAmp;
                 bladePos.addScaledVector(sideDir, offSide).addScaledVector(flowDir, offFlow);
-                curvSink = (offSide * offSide + offFlow * offFlow) * 3.8;
+                curvSink = (offSide * offSide + offFlow * offFlow) * curvK;
                 if (bladeNormSample.z > 0.25) {
                   const dEyeB = Math.min(
                     Math.hypot(bladePos.x - eyeSp, bladePos.y - eyeY, bladePos.z - eyeCenterZ),
@@ -5914,7 +6003,7 @@ function buildSurfaceCoatAndSpikes(
                 const offSide = (hb3 - 0.5) * 2.0 * tangentSpreadAmp;
                 const offFlow = (hb4 - 0.5) * 2.0 * tangentSpreadAmp;
                 bladePos.addScaledVector(sideDir, offSide).addScaledVector(flowDir, offFlow);
-                curvSink = (offSide * offSide + offFlow * offFlow) * 3.8;
+                curvSink = (offSide * offSide + offFlow * offFlow) * curvK;
               }
 
               if (!tri.isOuterEar && bladeNormSample.z > 0.25) {
@@ -5947,26 +6036,92 @@ function buildSurfaceCoatAndSpikes(
 
             // V-fold ridge offset along normal (strictly non-negative so no edge dips into skin!)
             const vFoldDepth = bHw * (isFeathers ? 0.12 : 0.16) * Math.min(1.0, furBaseWidthMult + 0.35);
-            const minMidClear = Math.max(0.0022, bLen * 0.08);
-            const minTipClear = Math.max(0.0032, bLen * 0.12);
+            const minMidClear = Math.max(0.0020, bLen * 0.055);
+            const minTipClear = Math.max(0.0028, bLen * 0.075);
 
+            const tightLimbOrShoulder = Math.max(sampleLimbWeight, shoulderRimT);
+            const maxLimbNormClear =
+              !isFeathers && tightLimbOrShoulder > 0.18
+                ? THREE.MathUtils.lerp(0.045, 0.011, tightLimbOrShoulder) * scaleSize
+                : 0.11;
             const alongFlow1 = bLen * 0.46;
             const alongNorm1 = Math.max(
               minMidClear,
-              bLen * (normalLift * 0.50 + sp.archN * 0.55 * archMult)
+              Math.min(
+                maxLimbNormClear * 0.85,
+                bLen * (normalLift * 0.48 + sp.archN * 0.50 * archMult)
+              )
             );
 
             const alongFlow2 = bLen * (0.96 + gravityDroop * 0.14);
             const alongNorm2 = Math.max(
               minTipClear,
-              bLen * (normalLift * 0.80 + (sp.archN - gravityDroop * 0.12) * archMult)
+              Math.min(
+                maxLimbNormClear,
+                bLen * (normalLift * 0.72 + (sp.archN - gravityDroop * 0.12) * archMult)
+              )
             );
+
+            const enableContourWrap = !isHeadRegion && !isFeathers && !tri.isOuterEar;
+            if (enableContourWrap) {
+              const upShelfFactor = bladeNormSample.y > 0.08 ? Math.min(1.0, bladeNormSample.y * 1.45) : 0;
+              const downShelfFactor = bladeNormSample.y < -0.15 ? Math.min(1.0, (-bladeNormSample.y - 0.15) * 1.35) : 0;
+              const wrapBase = Math.max(tightLimbOrShoulder, upShelfFactor, downShelfFactor * 0.8);
+              const midWrapT = THREE.MathUtils.clamp(0.28 + wrapBase * 0.42, 0.25, 0.72);
+              const tipWrapT = THREE.MathUtils.clamp(0.58 + wrapBase * 0.36, 0.55, 0.94);
+
+              midFlowDir.copy(flowDir).lerp(bodyFlowTarget, midWrapT).normalize();
+              tipFlowDir.copy(flowDir).lerp(bodyFlowTarget, tipWrapT).normalize();
+
+              pMid
+                .copy(bladePos)
+                .addScaledVector(midFlowDir, alongFlow1)
+                .addScaledVector(bladeNormSample, alongNorm1);
+
+              const tipSegLen = Math.max(0.002, alongFlow2 - alongFlow1);
+              const tipTuckNorm =
+                wrapBase > 0.18
+                  ? -alongNorm1 * THREE.MathUtils.lerp(0.15, 0.42, wrapBase)
+                  : Math.max(-alongNorm1 * 0.2, alongNorm2 - alongNorm1);
+              pTip
+                .copy(pMid)
+                .addScaledVector(tipFlowDir, tipSegLen)
+                .addScaledVector(bladeNormSample, tipTuckNorm);
+
+              if (sdfEvaluator) {
+                const dMid = sdfEvaluator.evaluate(pMid.x, pMid.y, pMid.z);
+                if (dMid < minMidClear) {
+                  const [nx, ny, nz] = sdfEvaluator.evaluateNormal(pMid.x, pMid.y, pMid.z, 0.004);
+                  const push = minMidClear - dMid;
+                  pMid.x += nx * push;
+                  pMid.y += ny * push;
+                  pMid.z += nz * push;
+                }
+                const dTip = sdfEvaluator.evaluate(pTip.x, pTip.y, pTip.z);
+                if (dTip < minTipClear) {
+                  const [nx, ny, nz] = sdfEvaluator.evaluateNormal(pTip.x, pTip.y, pTip.z, 0.004);
+                  const push = minTipClear - dTip;
+                  pTip.x += nx * push;
+                  pTip.y += ny * push;
+                  pTip.z += nz * push;
+                }
+              }
+            } else {
+              pMid
+                .copy(bladePos)
+                .addScaledVector(flowDir, alongFlow1)
+                .addScaledVector(bladeNormSample, alongNorm1);
+              pTip
+                .copy(bladePos)
+                .addScaledVector(flowDir, alongFlow2)
+                .addScaledVector(bladeNormSample, alongNorm2);
+            }
 
             // Base width controlled directly by furBaseWidthMult so strands can be slender hairs OR fuller tufts
             const baseShapeFactor = isFeathers ? 0.45 : sp.isUndercoat ? 0.52 : 0.34;
             const rootHw = bHw * baseShapeFactor * furBaseWidthMult;
             const midHw = rootHw * (isFeathers ? 1.45 : 0.72);
-            const rootEmbed = 0.0004 + curvSink; // Seat flush on surface (and tuck tangent-spread roots cleanly onto curvature)
+            const rootEmbed = 0.0005 + curvSink; // Seat flush on surface (and tuck tangent-spread roots cleanly onto curvature)
 
             // Vertex 0: Base Left
             furPositions.push(
@@ -5983,49 +6138,36 @@ function buildSurfaceCoatAndSpikes(
             // Vertex 2: Mid Left (outward V-fold, never depressed below skin!)
             const midX = (rootOffX + tipSplayX) * 0.5;
             furPositions.push(
-              bladePos.x +
-                sideDir.x * (midX - midHw) +
-                flowDir.x * alongFlow1 +
-                bladeNormSample.x * alongNorm1,
-              bladePos.y +
-                sideDir.y * (midX - midHw) +
-                flowDir.y * alongFlow1 +
-                bladeNormSample.y * alongNorm1,
-              bladePos.z +
-                sideDir.z * (midX - midHw) +
-                flowDir.z * alongFlow1 +
-                bladeNormSample.z * alongNorm1
+              pMid.x + sideDir.x * (midX - midHw),
+              pMid.y + sideDir.y * (midX - midHw),
+              pMid.z + sideDir.z * (midX - midHw)
             );
             // Vertex 3: Mid Right (raised V-fold spine)
             furPositions.push(
-              bladePos.x +
-                sideDir.x * (midX + midHw) +
-                flowDir.x * alongFlow1 +
-                bladeNormSample.x * (alongNorm1 + vFoldDepth),
-              bladePos.y +
-                sideDir.y * (midX + midHw) +
-                flowDir.y * alongFlow1 +
-                bladeNormSample.y * (alongNorm1 + vFoldDepth),
-              bladePos.z +
-                sideDir.z * (midX + midHw) +
-                flowDir.z * alongFlow1 +
-                bladeNormSample.z * (alongNorm1 + vFoldDepth)
+              pMid.x + sideDir.x * (midX + midHw) + bladeNormSample.x * vFoldDepth,
+              pMid.y + sideDir.y * (midX + midHw) + bladeNormSample.y * vFoldDepth,
+              pMid.z + sideDir.z * (midX + midHw) + bladeNormSample.z * vFoldDepth
             );
             // Vertex 4: Curved Tapered Tip
             furPositions.push(
-              bladePos.x +
-                sideDir.x * tipSplayX +
-                flowDir.x * alongFlow2 +
-                bladeNormSample.x * alongNorm2,
-              bladePos.y +
-                sideDir.y * tipSplayX +
-                flowDir.y * alongFlow2 +
-                bladeNormSample.y * alongNorm2,
-              bladePos.z +
-                sideDir.z * tipSplayX +
-                flowDir.z * alongFlow2 +
-                bladeNormSample.z * alongNorm2
+              pTip.x + sideDir.x * tipSplayX,
+              pTip.y + sideDir.y * tipSplayX,
+              pTip.z + sideDir.z * tipSplayX
             );
+
+            // Evaluate mid/tip joint skin weights near shoulder/hip joints so strands spanning Chest->UpperArm bend smoothly with the lowered arm!
+            const useJointFlexSkin =
+              enableContourWrap &&
+              sdfEvaluator &&
+              tri.sourceSkinIdx &&
+              tri.sourceSkinW &&
+              (sampleLimbWeight > 0.02 || shoulderRimT > 0.02 || sampleUpperArmWeight > 0.02);
+            const midSkin = useJointFlexSkin
+              ? sdfEvaluator.evaluateColorAndWeights(pMid.x, pMid.y, pMid.z, bones.length)
+              : null;
+            const tipSkin = useJointFlexSkin
+              ? sdfEvaluator.evaluateColorAndWeights(pTip.x, pTip.y, pTip.z, bones.length)
+              : null;
 
             // Smooth normals tilted slightly side-to-side across the V-fold for velvet sheen
             for (let vi = 0; vi < 5; vi++) {
@@ -6039,8 +6181,36 @@ function buildSurfaceCoatAndSpikes(
 
               const c = vi < 2 ? rootCol : vi < 4 ? midCol : tipColFinal;
               furColors.push(c.r, c.g, c.b);
-              furSkinIndices.push(si0, si1, si2, si3);
-              furSkinWeights.push(sw0, sw1, sw2, sw3);
+              if (vi < 2 || !midSkin || !tipSkin) {
+                furSkinIndices.push(si0, si1, si2, si3);
+                furSkinWeights.push(sw0, sw1, sw2, sw3);
+              } else if (vi < 4) {
+                furSkinIndices.push(
+                  midSkin.skinIndices[0],
+                  midSkin.skinIndices[1],
+                  midSkin.skinIndices[2],
+                  midSkin.skinIndices[3]
+                );
+                furSkinWeights.push(
+                  midSkin.skinWeights[0],
+                  midSkin.skinWeights[1],
+                  midSkin.skinWeights[2],
+                  midSkin.skinWeights[3]
+                );
+              } else {
+                furSkinIndices.push(
+                  tipSkin.skinIndices[0],
+                  tipSkin.skinIndices[1],
+                  tipSkin.skinIndices[2],
+                  tipSkin.skinIndices[3]
+                );
+                furSkinWeights.push(
+                  tipSkin.skinWeights[0],
+                  tipSkin.skinWeights[1],
+                  tipSkin.skinWeights[2],
+                  tipSkin.skinWeights[3]
+                );
+              }
             }
 
             // 3 triangles per curved V-fold blade
@@ -9516,7 +9686,8 @@ export function buildCharacterRigAndMesh(
       earRadius: 0.064 * doc.earSize,
     },
     mcResult.seamZones,
-    extraFurHosts
+    extraFurHosts,
+    evaluator
   );
 
   // 5. Surface-Mounted Facial Features (Parented to Head Bone)
