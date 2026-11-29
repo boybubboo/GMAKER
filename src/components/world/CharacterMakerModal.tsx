@@ -93,6 +93,12 @@ import {
   type VertexPaintBrushSettings,
 } from '../../three/vertexPainter';
 import { MakerVertexPaintSession } from '../../three/vertexPaintViewportHelper';
+import {
+  applyFurDensityHeatmapPreview,
+  clearFurDensityHeatmapPreview,
+  MakerFurDensityPaintSession,
+  type FurDensityBrushSettings,
+} from '../../three/furDensityPainter';
 import { VertexPaintInspector } from './VertexPaintInspector';
 import type {
   CharacterAddonConfig,
@@ -142,6 +148,7 @@ import type {
   CharacterSpikesZone,
   CharacterStubbleConfig,
   CharacterStubbleStyle,
+  CharacterFurDensityStamp,
   CharacterSurfaceCoatConfig,
   CharacterSurfaceCoatMode,
   CharacterTailStyle,
@@ -630,6 +637,24 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
   const paintStrokesRef = useRef<VertexPaintStroke[]>(paintStrokes);
   paintStrokesRef.current = paintStrokes;
 
+  const [densityPaintActive, setDensityPaintActive] = useState(false);
+  const [densityPaintTool, setDensityPaintTool] = useState<'paint' | 'orbit'>('paint');
+  const [densityHeatmapVisible, setDensityHeatmapVisible] = useState(true);
+  const [densityRedoStack, setDensityRedoStack] = useState<CharacterFurDensityStamp[]>([]);
+  const [densityBrush, setDensityBrush] = useState<FurDensityBrushSettings>({
+    mode: 'add',
+    radius: 0.13,
+    strength: 0.58,
+    mirrorX: true,
+  });
+
+  const isFurCoatMode = Boolean(
+    doc.surfaceCoat?.mode &&
+      (doc.surfaceCoat.mode.startsWith('fur') || doc.surfaceCoat.mode.startsWith('feathers'))
+  );
+  const isDensityBrushActive =
+    inspectorTab === 'coat' && isFurCoatMode && densityPaintActive && densityPaintTool === 'paint';
+
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [showPartHighlights, setShowPartHighlights] = useState(true);
   const [crispResMode, setCrispResMode] = useState(true);
@@ -833,7 +858,9 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
     manualBlinkTimer: number;
     blinkLoopTimer: number;
     paintSession: MakerVertexPaintSession;
+    furDensitySession: MakerFurDensityPaintSession;
     paintableMeshes: THREE.Mesh[];
+    densityPaintMeshes: THREE.Mesh[];
     cameraFocusAnim: { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null;
   } | null>(null);
 
@@ -848,6 +875,11 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
     spaceOrbiting,
     paintBrush,
     showingSketchModal,
+    isDensityBrushActive,
+    densityPaintActive,
+    densityHeatmapVisible,
+    densityBrush,
+    furDensityStrokes: doc.surfaceCoat?.furDensityStrokes ?? ([] as CharacterFurDensityStamp[]),
   });
   latestRef.current = {
     animMode,
@@ -860,6 +892,11 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
     spaceOrbiting,
     paintBrush,
     showingSketchModal,
+    isDensityBrushActive,
+    densityPaintActive,
+    densityHeatmapVisible,
+    densityBrush,
+    furDensityStrokes: doc.surfaceCoat?.furDensityStrokes ?? [],
   };
 
   const triggerManualBlink = useCallback(() => {
@@ -942,6 +979,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
     };
     let controls = createControls(renderer.domElement);
     const paintSession = new MakerVertexPaintSession(scene);
+    const furDensitySession = new MakerFurDensityPaintSession(scene);
 
     const state = {
       scene,
@@ -956,7 +994,9 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       manualBlinkTimer: 0,
       blinkLoopTimer: 2.2,
       paintSession,
+      furDensitySession,
       paintableMeshes: [] as THREE.Mesh[],
+      densityPaintMeshes: [] as THREE.Mesh[],
       cameraFocusAnim: null as { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null,
     };
     controls.addEventListener('start', () => {
@@ -966,19 +1006,33 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
 
     const onPointerDown = (e: PointerEvent) => {
       const cur = latestRef.current;
-      const isPaintingNow =
-        cur.inspectorTab === 'paint' && cur.paintTool === 'paint' && !cur.spaceOrbiting;
-      if (!isPaintingNow || e.button !== 0 || !state.built?.root) return;
-      const started = state.paintSession.handlePointerDown({
-        event: e,
-        domEl: state.renderer.domElement,
-        camera,
-        paintRoot: state.built.root,
-        paintableMeshes: state.paintableMeshes,
-        brush: cur.paintBrush,
-      });
-      if (started) {
-        e.stopPropagation();
+      if (e.button !== 0 || !state.built?.root || cur.spaceOrbiting) return;
+
+      if (cur.inspectorTab === 'paint' && cur.paintTool === 'paint') {
+        const started = state.paintSession.handlePointerDown({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot: state.built.root,
+          paintableMeshes: state.paintableMeshes,
+          brush: cur.paintBrush,
+        });
+        if (started) e.stopPropagation();
+        return;
+      }
+
+      if (cur.isDensityBrushActive) {
+        const started = state.furDensitySession.handlePointerDown({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot: state.built.root,
+          targetMeshes: state.densityPaintMeshes,
+          existingStrokes: cur.furDensityStrokes,
+          brush: cur.densityBrush,
+          showPreview: cur.densityHeatmapVisible,
+        });
+        if (started) e.stopPropagation();
       }
     };
 
@@ -998,11 +1052,34 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       } else if (!state.paintSession.brushing) {
         state.paintSession.hideCursor();
       }
+
+      if (
+        cur.isDensityBrushActive &&
+        !cur.spaceOrbiting &&
+        state.built?.root &&
+        !state.furDensitySession.brushing
+      ) {
+        state.furDensitySession.updateHoverCursor({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot: state.built.root,
+          targetMeshes: state.densityPaintMeshes,
+          brush: cur.densityBrush,
+        });
+      } else if (!state.furDensitySession.brushing) {
+        state.furDensitySession.hideCursor();
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
       const cur = latestRef.current;
-      if (cur.inspectorTab === 'paint' && cur.paintTool === 'paint' && !cur.spaceOrbiting && state.built?.root) {
+      if (
+        cur.inspectorTab === 'paint' &&
+        cur.paintTool === 'paint' &&
+        !cur.spaceOrbiting &&
+        state.built?.root
+      ) {
         state.paintSession.handlePointerMove({
           event: e,
           domEl: state.renderer.domElement,
@@ -1010,6 +1087,21 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
           paintRoot: state.built.root,
           paintableMeshes: state.paintableMeshes,
           brush: cur.paintBrush,
+        });
+      } else if (
+        cur.isDensityBrushActive &&
+        !cur.spaceOrbiting &&
+        state.built?.root
+      ) {
+        state.furDensitySession.handlePointerMove({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot: state.built.root,
+          targetMeshes: state.densityPaintMeshes,
+          existingStrokes: cur.furDensityStrokes,
+          brush: cur.densityBrush,
+          showPreview: cur.densityHeatmapVisible,
         });
       }
     };
@@ -1020,6 +1112,23 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         if (completed) {
           setPaintStrokes((prev) => [...prev, completed]);
           setPaintRedoStack([]);
+        }
+      }
+      if (state.furDensitySession.brushing) {
+        const completed = state.furDensitySession.finishStroke(state.renderer.domElement, e.pointerId);
+        if (completed) {
+          updateDoc((d) => {
+            const curCoat = d.surfaceCoat ?? createDefaultSurfaceCoat();
+            const prevStrokes = curCoat.furDensityStrokes ?? [];
+            return {
+              ...d,
+              surfaceCoat: {
+                ...curCoat,
+                furDensityStrokes: [...prevStrokes, completed],
+              },
+            };
+          }, true);
+          setDensityRedoStack([]);
         }
       }
     };
@@ -1080,7 +1189,9 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
 
       try {
         const cur = latestRef.current;
-        const pauseAnimForPaint = cur.inspectorTab === 'paint';
+        const pauseAnimForPaint =
+          cur.inspectorTab === 'paint' ||
+          (cur.inspectorTab === 'coat' && cur.densityPaintActive);
         if (state.rigController) {
           if (cur.animMode === 'rest' || pauseAnimForPaint) {
             state.rigController.resetToRestPose();
@@ -1232,6 +1343,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       state.segmentOverlay?.dispose();
       state.segmentOverlay = null;
       state.paintSession.dispose(scene);
+      state.furDensitySession.dispose(scene);
       state.controls.dispose();
       disposeObject3D(charHolder);
       envTex?.dispose();
@@ -1307,8 +1419,27 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       st.skeletonHelper = helper;
       st.rigController = rigCtrl;
       st.paintableMeshes = prepareObjectForVertexPainting(built.root);
+      const densityTargets: THREE.Mesh[] = [built.skinnedMesh];
+      built.root.traverse((obj) => {
+        if (
+          obj !== built.skinnedMesh &&
+          obj instanceof THREE.Mesh &&
+          (obj.name === 'SculptedLeftRoundEar' || obj.name === 'SculptedRightRoundEar')
+        ) {
+          densityTargets.push(obj);
+        }
+      });
+      st.densityPaintMeshes = densityTargets;
       if (paintStrokesRef.current.length > 0) {
         applyVertexPaintStrokesToObject(built.root, paintStrokesRef.current);
+      }
+      const curLatest = latestRef.current;
+      if (
+        curLatest.inspectorTab === 'coat' &&
+        curLatest.densityPaintActive &&
+        curLatest.densityHeatmapVisible
+      ) {
+        applyFurDensityHeatmapPreview(densityTargets, curLatest.furDensityStrokes);
       }
       st.segmentOverlay = createCharacterSegmentOverlay(
         built,
@@ -1349,12 +1480,49 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
     }
   }, [paintStrokes]);
 
-  // Toggle OrbitControls left-button delegation while painting in 3D
+  // Live Fur Density Map heatmap preview toggle
+  useEffect(() => {
+    const st = studioRef.current;
+    const root = st?.built?.root;
+    if (!st || !root || st.furDensitySession.brushing) return;
+    const showMap =
+      inspectorTab === 'coat' &&
+      isFurCoatMode &&
+      densityPaintActive &&
+      densityHeatmapVisible;
+    if (showMap) {
+      applyFurDensityHeatmapPreview(
+        st.densityPaintMeshes,
+        doc.surfaceCoat?.furDensityStrokes ?? []
+      );
+    } else {
+      const restored = clearFurDensityHeatmapPreview(st.densityPaintMeshes);
+      if (restored && paintStrokesRef.current.length > 0) {
+        applyVertexPaintStrokesToObject(root, paintStrokesRef.current);
+      }
+    }
+  }, [
+    inspectorTab,
+    isFurCoatMode,
+    densityPaintActive,
+    densityHeatmapVisible,
+    doc.surfaceCoat?.furDensityStrokes,
+  ]);
+
+  // Turn off Fur Density Paint mode automatically if coat switches away from fur/feathers
+  useEffect(() => {
+    if (!isFurCoatMode && densityPaintActive) {
+      setDensityPaintActive(false);
+    }
+  }, [isFurCoatMode, densityPaintActive]);
+
+  // Toggle OrbitControls left-button delegation while painting in 3D (Vertex Paint OR Fur Density Map)
   useEffect(() => {
     const st = studioRef.current;
     if (!st) return;
     const paintBrushingActive =
-      inspectorTab === 'paint' && paintTool === 'paint' && !spaceOrbiting;
+      !spaceOrbiting &&
+      ((inspectorTab === 'paint' && paintTool === 'paint') || isDensityBrushActive);
     st.controls.mouseButtons = {
       LEFT: paintBrushingActive ? (null as unknown as THREE.MOUSE) : THREE.MOUSE.ROTATE,
       MIDDLE: THREE.MOUSE.DOLLY,
@@ -1364,14 +1532,19 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       ONE: paintBrushingActive ? (null as unknown as THREE.TOUCH) : THREE.TOUCH.ROTATE,
       TWO: THREE.TOUCH.DOLLY_PAN,
     };
-    if (!paintBrushingActive) {
+    if (!(inspectorTab === 'paint' && paintTool === 'paint' && !spaceOrbiting)) {
       st.paintSession.hideCursor();
     }
-  }, [inspectorTab, paintTool, spaceOrbiting]);
+    if (!isDensityBrushActive || spaceOrbiting) {
+      st.furDensitySession.hideCursor();
+    }
+  }, [inspectorTab, paintTool, spaceOrbiting, isDensityBrushActive]);
 
-  // Paint keyboard shortcuts: Space to temporarily orbit, [ / ] to resize brush
+  // Paint & Fur Density keyboard shortcuts: Space to temporarily orbit, [ / ] to resize brush
   useEffect(() => {
-    if (inspectorTab !== 'paint') {
+    const anyPaintMode =
+      inspectorTab === 'paint' || (inspectorTab === 'coat' && densityPaintActive && isFurCoatMode);
+    if (!anyPaintMode) {
       setSpaceOrbiting(false);
       return;
     }
@@ -1385,15 +1558,29 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         e.preventDefault();
         setSpaceOrbiting(true);
       } else if (e.key === '[') {
-        setPaintBrush((prev) => ({
-          ...prev,
-          radius: Math.max(0.04, Number((prev.radius - 0.04).toFixed(2))),
-        }));
+        if (inspectorTab === 'coat' && densityPaintActive) {
+          setDensityBrush((prev) => ({
+            ...prev,
+            radius: Math.max(0.04, Number((prev.radius - 0.02).toFixed(2))),
+          }));
+        } else {
+          setPaintBrush((prev) => ({
+            ...prev,
+            radius: Math.max(0.04, Number((prev.radius - 0.04).toFixed(2))),
+          }));
+        }
       } else if (e.key === ']') {
-        setPaintBrush((prev) => ({
-          ...prev,
-          radius: Math.min(1.2, Number((prev.radius + 0.04).toFixed(2))),
-        }));
+        if (inspectorTab === 'coat' && densityPaintActive) {
+          setDensityBrush((prev) => ({
+            ...prev,
+            radius: Math.min(0.45, Number((prev.radius + 0.02).toFixed(2))),
+          }));
+        } else {
+          setPaintBrush((prev) => ({
+            ...prev,
+            radius: Math.min(1.2, Number((prev.radius + 0.04).toFixed(2))),
+          }));
+        }
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -1407,7 +1594,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [inspectorTab]);
+  }, [inspectorTab, densityPaintActive, isFurCoatMode]);
 
   const focusBodyPart = useCallback((partKey: CharacterBodyPartKey) => {
     const st = studioRef.current;
@@ -2338,6 +2525,19 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               </div>
             </div>
 
+            {inspectorTab === 'coat' && isFurCoatMode && densityPaintActive && (
+              <div className="absolute top-14 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/40 text-emerald-100 text-[11px] font-bold shadow-lg flex items-center gap-2 whitespace-nowrap">
+                <Paintbrush size={12} className="text-emerald-400" />
+                <span>
+                  {spaceOrbiting
+                    ? 'Orbiting camera (release Space to brush)'
+                    : densityBrush.mode === 'add'
+                      ? 'Fur Density Brush (+ Add Coverage) • Hold Space to orbit • [ / ] size'
+                      : 'Fur Density Brush (- Thin / Bare) • Hold Space to orbit • [ / ] size'}
+                </span>
+              </div>
+            )}
+
             {toast && (
               <div className="absolute top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl bg-[#7C5CFF] text-white text-xs font-extrabold shadow-xl">
                 {toast}
@@ -2710,6 +2910,74 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                     )}
                   </div>
 
+                  {/* Lower-Head Organic Cheek Puffs (when Head/Crown/Jaw active) */}
+                  {(activePart === 'head' || activePart === 'headCrown' || activePart === 'headJaw') && (
+                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold">Lower Cheek Puffs</span>
+                        {(doc.cheekPuff ?? 0) > 0.005 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateDoc(
+                                (d) => ({
+                                  ...d,
+                                  cheekPuff: 0,
+                                  cheekPosY: 0,
+                                  cheekPosX: 0,
+                                  cheekPosZ: 0,
+                                }),
+                                true
+                              )
+                            }
+                            className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      {renderSliderRow(
+                        'Cheek Puff Size (Unseen ↔ Plump)',
+                        doc.cheekPuff ?? 0,
+                        0,
+                        1.35,
+                        0.03,
+                        (val) => updateDoc((d) => ({ ...d, cheekPuff: val }))
+                      )}
+                      {(doc.cheekPuff ?? 0) > 0.005 && (
+                        <>
+                          {renderSliderRow(
+                            'Cheek Vertical Position (Down ↔ Up)',
+                            doc.cheekPosY ?? 0,
+                            -0.06,
+                            0.06,
+                            0.002,
+                            (val) => updateDoc((d) => ({ ...d, cheekPosY: val })),
+                            'm'
+                          )}
+                          {renderSliderRow(
+                            'Cheek Horizontal Spread (In ↔ Out)',
+                            doc.cheekPosX ?? 0,
+                            -0.05,
+                            0.06,
+                            0.002,
+                            (val) => updateDoc((d) => ({ ...d, cheekPosX: val })),
+                            'm'
+                          )}
+                          {renderSliderRow(
+                            'Cheek Forward Depth (Back ↔ Out)',
+                            doc.cheekPosZ ?? 0,
+                            -0.04,
+                            0.06,
+                            0.002,
+                            (val) => updateDoc((d) => ({ ...d, cheekPosZ: val })),
+                            'm'
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   {/* Stance & Belly Patch */}
                   <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
                     <div className="flex items-center justify-between">
@@ -3020,13 +3288,63 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
 
                   {/* Tail */}
                   <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
-                    <div className="text-xs font-extrabold">Tail</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold">Tail</span>
+                      {doc.tailStyle === 'squirrelPlume' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateDoc(
+                              (d) => ({
+                                ...d,
+                                tailCurl: 0.95,
+                                tailSCurve: 0.92,
+                                tailTipCurl: 0.95,
+                                tailPitchDeg: -10,
+                                tailProfile: {
+                                  ...d.tailProfile,
+                                  startRadius: 0.068,
+                                  midRadius: 0.145,
+                                  endRadius: 0.085,
+                                  length: Math.max(d.tailProfile.length, 0.84),
+                                },
+                              }),
+                              true
+                            )
+                          }
+                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 transition-colors"
+                        >
+                          Storybook S-Curve
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {TAIL_OPTIONS.map((opt) => (
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => updateDoc((d) => ({ ...d, tailStyle: opt.id }), true)}
+                          onClick={() =>
+                            updateDoc((d) => {
+                              if (opt.id === 'squirrelPlume' && d.tailStyle !== 'squirrelPlume') {
+                                return {
+                                  ...d,
+                                  tailStyle: 'squirrelPlume',
+                                  tailCurl: 0.95,
+                                  tailSCurve: 0.92,
+                                  tailTipCurl: 0.95,
+                                  tailPitchDeg: -10,
+                                  tailProfile: {
+                                    ...d.tailProfile,
+                                    length: Math.max(d.tailProfile.length, 0.84),
+                                    midRadius: Math.max(d.tailProfile.midRadius, 0.145),
+                                    startRadius: Math.max(d.tailProfile.startRadius, 0.068),
+                                    endRadius: Math.max(d.tailProfile.endRadius, 0.085),
+                                  },
+                                };
+                              }
+                              return { ...d, tailStyle: opt.id };
+                            }, true)
+                          }
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.tailStyle === opt.id
                               ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
@@ -3043,7 +3361,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           'Tail Length',
                           doc.tailProfile.length,
                           0.2,
-                          0.95,
+                          1.2,
                           0.02,
                           (val) =>
                             updateDoc((d) => ({
@@ -3053,12 +3371,58 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           'm'
                         )}
                         {renderSliderRow(
+                          'Tail Thickness',
+                          doc.tailProfile.midRadius,
+                          0.03,
+                          0.24,
+                          0.005,
+                          (val) =>
+                            updateDoc((d) => ({
+                              ...d,
+                              tailProfile: {
+                                ...d.tailProfile,
+                                midRadius: val,
+                                endRadius: Math.max(0.016, Math.min(val * 0.72, d.tailProfile.endRadius)),
+                              },
+                            })),
+                          'm'
+                        )}
+                        {renderSliderRow(
+                          'Tail Root Pivot',
+                          doc.tailPitchDeg ?? 0,
+                          -55,
+                          45,
+                          1,
+                          (val) => updateDoc((d) => ({ ...d, tailPitchDeg: val })),
+                          '°'
+                        )}
+                        {renderSliderRow(
                           'Tail Curl Up/Down',
                           doc.tailCurl,
                           -0.5,
-                          1.1,
+                          1.2,
                           0.05,
                           (val) => updateDoc((d) => ({ ...d, tailCurl: val }))
+                        )}
+                        {doc.tailStyle !== 'bunnyCotton' && doc.tailStyle !== 'birdTail' && (
+                          <>
+                            {renderSliderRow(
+                              'S-Curve Depth',
+                              doc.tailSCurve ?? (doc.tailStyle === 'squirrelPlume' ? 0.92 : 0.45),
+                              -0.4,
+                              1.5,
+                              0.05,
+                              (val) => updateDoc((d) => ({ ...d, tailSCurve: val }))
+                            )}
+                            {renderSliderRow(
+                              'Tip Hook Curl',
+                              doc.tailTipCurl ?? (doc.tailStyle === 'squirrelPlume' ? 0.95 : 0.55),
+                              -0.4,
+                              1.6,
+                              0.05,
+                              (val) => updateDoc((d) => ({ ...d, tailTipCurl: val }))
+                            )}
+                          </>
                         )}
                         {renderColorRow('Tail Color', doc.tailProfile.color, (hex) =>
                           updateDoc((d) => ({
@@ -4715,6 +5079,184 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                               (val) => patchCoat({ density: val }),
                               '×'
                             )}
+                            {(sc.mode.startsWith('fur') || sc.mode.startsWith('feathers')) && (() => {
+                              const densityStrokes = sc.furDensityStrokes ?? [];
+                              return (
+                                <div className="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/8 space-y-2">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                      <div className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                                        <Paintbrush size={12} />
+                                        <span>Fur Density Map Brush</span>
+                                        {densityStrokes.length > 0 && (
+                                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-[9.5px]">
+                                            {densityStrokes.length}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-[10px] text-slate-500 dark:text-[#94A0B8]">
+                                        Brush over skin to fill bald spots or thin dense areas
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setDensityPaintTool('paint');
+                                        setDensityPaintActive((v) => !v);
+                                      }}
+                                      className={`px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold transition-colors shrink-0 ${
+                                        densityPaintActive
+                                          ? 'bg-emerald-500 text-white shadow-xs'
+                                          : 'bg-white dark:bg-[#141722] border border-slate-200/80 dark:border-white/10 hover:border-emerald-400'
+                                      }`}
+                                    >
+                                      {densityPaintActive ? 'Brushing Active' : 'Paint Map'}
+                                    </button>
+                                  </div>
+
+                                  {densityPaintActive && (
+                                    <div className="space-y-2 pt-1.5 border-t border-emerald-500/20">
+                                      <div className="grid grid-cols-2 gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setDensityPaintTool('paint');
+                                            setDensityBrush((b) => ({ ...b, mode: 'add' }));
+                                          }}
+                                          className={`py-1 px-2 rounded-lg text-[10.5px] font-extrabold border ${
+                                            densityPaintTool === 'paint' && densityBrush.mode === 'add'
+                                              ? 'bg-emerald-500 text-white border-emerald-500'
+                                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/10'
+                                          }`}
+                                        >
+                                          + Add Fur (Fill Gaps)
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setDensityPaintTool('paint');
+                                            setDensityBrush((b) => ({ ...b, mode: 'remove' }));
+                                          }}
+                                          className={`py-1 px-2 rounded-lg text-[10.5px] font-extrabold border ${
+                                            densityPaintTool === 'paint' && densityBrush.mode === 'remove'
+                                              ? 'bg-amber-500 text-white border-amber-500'
+                                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/10'
+                                          }`}
+                                        >
+                                          - Thin / Bare Skin
+                                        </button>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setDensityPaintTool((t) => (t === 'paint' ? 'orbit' : 'paint'))
+                                          }
+                                          className={`py-1 px-2 rounded-lg text-[10px] font-bold border ${
+                                            densityPaintTool === 'orbit'
+                                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
+                                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/10'
+                                          }`}
+                                        >
+                                          {densityPaintTool === 'orbit' ? 'Orbiting (Click to Brush)' : 'Rotate View / Orbit'}
+                                        </button>
+                                        <label className="flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/10 text-[10px] font-bold cursor-pointer">
+                                          <input
+                                            type="checkbox"
+                                            checked={densityHeatmapVisible}
+                                            onChange={(e) => setDensityHeatmapVisible(e.target.checked)}
+                                            className="accent-emerald-500"
+                                          />
+                                          <span>Density Heatmap</span>
+                                        </label>
+                                      </div>
+
+                                      {renderSliderRow(
+                                        'Brush Size',
+                                        densityBrush.radius,
+                                        0.04,
+                                        0.38,
+                                        0.01,
+                                        (val) => setDensityBrush((b) => ({ ...b, radius: val })),
+                                        'm'
+                                      )}
+                                      {renderSliderRow(
+                                        'Brush Strength',
+                                        densityBrush.strength,
+                                        0.15,
+                                        1.0,
+                                        0.05,
+                                        (val) => setDensityBrush((b) => ({ ...b, strength: val }))
+                                      )}
+
+                                      <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                                        <label className="flex items-center gap-1.5 text-[10.5px] font-bold cursor-pointer">
+                                          <input
+                                            type="checkbox"
+                                            checked={densityBrush.mirrorX}
+                                            onChange={(e) =>
+                                              setDensityBrush((b) => ({ ...b, mirrorX: e.target.checked }))
+                                            }
+                                            className="accent-emerald-500"
+                                          />
+                                          <span>Mirror Left ↔ Right</span>
+                                        </label>
+                                        <div className="flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            disabled={densityStrokes.length === 0}
+                                            onClick={() => {
+                                              if (densityStrokes.length === 0) return;
+                                              const popped = densityStrokes[densityStrokes.length - 1];
+                                              setDensityRedoStack((r) => [...r, popped]);
+                                              patchCoat(
+                                                { furDensityStrokes: densityStrokes.slice(0, -1) },
+                                                true
+                                              );
+                                            }}
+                                            className="px-2 py-1 rounded-lg bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/10 text-[10px] font-bold disabled:opacity-40"
+                                            title="Undo last fur density stroke"
+                                          >
+                                            Undo
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={densityRedoStack.length === 0}
+                                            onClick={() => {
+                                              if (densityRedoStack.length === 0) return;
+                                              const restored = densityRedoStack[densityRedoStack.length - 1];
+                                              setDensityRedoStack((r) => r.slice(0, -1));
+                                              patchCoat(
+                                                { furDensityStrokes: [...densityStrokes, restored] },
+                                                true
+                                              );
+                                            }}
+                                            className="px-2 py-1 rounded-lg bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/10 text-[10px] font-bold disabled:opacity-40"
+                                            title="Redo fur density stroke"
+                                          >
+                                            Redo
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={densityStrokes.length === 0}
+                                            onClick={() => {
+                                              setDensityRedoStack([]);
+                                              patchCoat({ furDensityStrokes: [] }, true);
+                                              flashToast('Cleared Fur Density Map');
+                                            }}
+                                            className="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-500 text-[10px] font-bold disabled:opacity-40"
+                                            title="Reset Fur Density Map"
+                                          >
+                                            Clear
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             {sc.mode.startsWith('fur') || sc.mode.startsWith('feathers') ? (
                               <>
                                 {renderSliderRow(
@@ -5798,6 +6340,41 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                       0.02,
                       (val) => patchEyeSide({ pupilSize: val })
                     )}
+                    <div className="p-2 rounded-xl bg-white/60 dark:bg-[#141722]/75 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10.5px] font-extrabold text-slate-600 dark:text-[#C8D0E4]">
+                          Pupil Position
+                        </span>
+                        {((activeEyeSide.pupilOffsetX ?? 0) !== 0 ||
+                          (activeEyeSide.pupilOffsetY ?? 0) !== 0) && (
+                          <button
+                            type="button"
+                            onClick={() => patchEyeSide({ pupilOffsetX: 0, pupilOffsetY: 0 }, true)}
+                            className="px-2 py-0.5 rounded-lg bg-slate-200/80 dark:bg-[#1B1F2E] text-[10px] font-bold hover:text-[#7C5CFF]"
+                          >
+                            Center
+                          </button>
+                        )}
+                      </div>
+                      {renderSliderRow(
+                        eyeEditSide === 'both'
+                          ? 'Horizontal (Inward ↔ Outward)'
+                          : 'Horizontal Position (In ↔ Out)',
+                        activeEyeSide.pupilOffsetX ?? 0,
+                        -0.42,
+                        0.42,
+                        0.02,
+                        (val) => patchEyeSide({ pupilOffsetX: val })
+                      )}
+                      {renderSliderRow(
+                        'Vertical Position (Down ↔ Up)',
+                        activeEyeSide.pupilOffsetY ?? 0,
+                        -0.42,
+                        0.42,
+                        0.02,
+                        (val) => patchEyeSide({ pupilOffsetY: val })
+                      )}
+                    </div>
                     {renderColorRow('Iris Color', activeEyeSide.irisColor, (hex) =>
                       patchEyeSide({ irisColor: hex })
                     )}
@@ -5806,7 +6383,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                     )}
                   </div>
 
-                  {/* Eyelids (Rest Height from Barely Over Eye to Sleepy to Closed + Blink) */}
+                  {/* Eyelids (Rest Height from Barely Over Eye to Sleepy to Closed + Rotation + Blink) */}
                   <div className="p-3 rounded-2xl border border-[#20B46A]/40 bg-[#20B46A]/8 space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="flex items-center gap-2 text-xs font-extrabold text-[#20B46A]">
@@ -5841,6 +6418,28 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           0.02,
                           (val) => patchEyeSide({ eyelidRestHeight: val })
                         )}
+                        <div className="space-y-1">
+                          {renderSliderRow(
+                            'Eyelid Rotate / Tilt (Angry ↔ Gentle)',
+                            activeEyeSide.eyelidTiltDeg ?? 0,
+                            -45,
+                            45,
+                            1,
+                            (val) => patchEyeSide({ eyelidTiltDeg: val }),
+                            '°'
+                          )}
+                          {(activeEyeSide.eyelidTiltDeg ?? 0) !== 0 && (
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => patchEyeSide({ eyelidTiltDeg: 0 }, true)}
+                                className="px-2 py-0.5 rounded-lg bg-white/70 dark:bg-[#141722] text-[10px] font-bold text-slate-600 dark:text-[#C8D0E4] hover:text-[#20B46A]"
+                              >
+                                Level Eyelids (0°)
+                              </button>
+                            </div>
+                          )}
+                        </div>
                         <div className="flex items-center justify-between text-xs font-bold">
                           <label className="inline-flex items-center gap-1.5">
                             <input
@@ -5867,6 +6466,77 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                         </div>
                         {renderColorRow('Eyelid Color', activeEyeSide.eyelidColor, (hex) =>
                           patchEyeSide({ eyelidColor: hex })
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* Lower-Head Organic Cheek Puffs */}
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-xs font-extrabold">Organic Cheek Puffs</div>
+                        <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                          Soft paired lower-head cheek puffs (hidden at 0)
+                        </div>
+                      </div>
+                      {(doc.cheekPuff ?? 0) > 0.005 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateDoc(
+                              (d) => ({
+                                ...d,
+                                cheekPuff: 0,
+                                cheekPosY: 0,
+                                cheekPosX: 0,
+                                cheekPosZ: 0,
+                              }),
+                              true
+                            )
+                          }
+                          className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                    {renderSliderRow(
+                      'Cheek Puff Size (Unseen ↔ Plump)',
+                      doc.cheekPuff ?? 0,
+                      0,
+                      1.35,
+                      0.03,
+                      (val) => updateDoc((d) => ({ ...d, cheekPuff: val }))
+                    )}
+                    {(doc.cheekPuff ?? 0) > 0.005 && (
+                      <>
+                        {renderSliderRow(
+                          'Cheek Vertical Position (Down ↔ Up)',
+                          doc.cheekPosY ?? 0,
+                          -0.06,
+                          0.06,
+                          0.002,
+                          (val) => updateDoc((d) => ({ ...d, cheekPosY: val })),
+                          'm'
+                        )}
+                        {renderSliderRow(
+                          'Cheek Horizontal Position (In ↔ Out)',
+                          doc.cheekPosX ?? 0,
+                          -0.05,
+                          0.06,
+                          0.002,
+                          (val) => updateDoc((d) => ({ ...d, cheekPosX: val })),
+                          'm'
+                        )}
+                        {renderSliderRow(
+                          'Cheek Forward Depth (Back ↔ Out)',
+                          doc.cheekPosZ ?? 0,
+                          -0.04,
+                          0.06,
+                          0.002,
+                          (val) => updateDoc((d) => ({ ...d, cheekPosZ: val })),
+                          'm'
                         )}
                       </>
                     )}

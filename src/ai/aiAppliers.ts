@@ -1681,6 +1681,19 @@ export function sanitizeCharacterMakerResult(
       ],
       base.tailStyle
     ),
+    tailCurl: num(raw.tailCurl, base.tailCurl, -0.6, 1.4),
+    tailSCurve:
+      raw.tailSCurve !== undefined
+        ? num(raw.tailSCurve, base.tailSCurve ?? 0.45, -0.4, 1.5)
+        : base.tailSCurve,
+    tailTipCurl:
+      raw.tailTipCurl !== undefined
+        ? num(raw.tailTipCurl, base.tailTipCurl ?? 0.55, -0.4, 1.6)
+        : base.tailTipCurl,
+    tailPitchDeg:
+      raw.tailPitchDeg !== undefined
+        ? num(raw.tailPitchDeg, base.tailPitchDeg ?? 0, -60, 60)
+        : base.tailPitchDeg,
     hornCount: ([0, 1, 2, 4].includes(Number(raw.hornCount))
       ? Number(raw.hornCount)
       : base.hornCount) as 0 | 1 | 2 | 4,

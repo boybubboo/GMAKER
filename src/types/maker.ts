@@ -3436,6 +3436,20 @@ export interface CharacterSurfaceCoatConfig {
   earFurDensityScale?: number;
   /** Dedicated Inner ear fur toggle (default false - bare/smooth inner ear) */
   innerEarFurEnabled?: boolean;
+  /** Painted 3D rest-space Fur Density Map brush stamps (add/thin coverage locally) */
+  furDensityStrokes?: CharacterFurDensityStamp[];
+}
+
+export interface CharacterFurDensityStamp {
+  id: string;
+  /** Rest-space world points along the brush stroke */
+  points: [number, number, number][];
+  /** Brush radius in meters */
+  radius: number;
+  /** Signed density delta (+ increases fur & fills gaps, - thins down to bare skin) */
+  delta: number;
+  /** Mirror stroke across character X=0 centerline (default true) */
+  mirrorX?: boolean;
 }
 
 export type CharacterSpikesStyle =
@@ -3571,6 +3585,14 @@ export interface CharacterMakerDoc {
   headCrown?: CharacterHeadSegmentProfile;
   /** Lower jaw / chin / jowl sculpt segment */
   headJaw?: CharacterHeadSegmentProfile;
+  /** Paired organic lower-head cheek puffs (0 = unseen, >0 puffs cheeks out) */
+  cheekPuff?: number;
+  /** Vertical offset for lower-head cheek puffs in meters */
+  cheekPosY?: number;
+  /** Horizontal inward/outward spread offset for cheek puffs in meters */
+  cheekPosX?: number;
+  /** Forward/back depth offset for cheek puffs in meters */
+  cheekPosZ?: number;
   neck: CharacterLimbProfile;
   torso: CharacterLimbProfile;
   belly: CharacterLimbProfile;
@@ -3598,6 +3620,12 @@ export interface CharacterMakerDoc {
 
   tailStyle: CharacterTailStyle;
   tailCurl: number;
+  /** S-curve waist tuck & lower sweep (-0.4..1.5) for curved tails like squirrelPlume, catTail, dogTail, foxBrush */
+  tailSCurve?: number;
+  /** Upper crest arch & tip hook curl (-0.4..1.6) */
+  tailTipCurl?: number;
+  /** Root pivot pitch in degrees at the rump join (-60..60; negative tilts down / away from back, positive tilts up / toward back) */
+  tailPitchDeg?: number;
   tailProfile: CharacterLimbProfile;
 
   earStyle: CharacterEarStyle;
@@ -3694,6 +3722,10 @@ export interface CharacterMakerDoc {
   eyeDepthOffset?: number;
   pupilStyle: CharacterEyePupilStyle;
   pupilSize: number;
+  /** Horizontal pupil offset (-0.45 inward/cross .. 0 centered .. +0.45 outward) */
+  pupilOffsetX?: number;
+  /** Vertical pupil offset (-0.45 down .. 0 centered .. +0.45 up) */
+  pupilOffsetY?: number;
   scleraColor: string;
   irisColor: string;
   pupilColor: string;
@@ -3701,6 +3733,8 @@ export interface CharacterMakerDoc {
   eyelidEnabled: boolean;
   /** 0 = wide open tucked up, 0.5 = half-closed sleepy, 1.0 = fully closed */
   eyelidRestHeight: number;
+  /** Rotates entire eyelid assembly in degrees (-45 angry inward .. 0 level .. +45 gentle/soft) */
+  eyelidTiltDeg?: number;
   eyelidLowerEnabled: boolean;
   eyelidColor: string;
   autoBlink: boolean;
@@ -3751,10 +3785,13 @@ export interface CharacterEyeSideConfig {
   depthOffset: number;
   pupilStyle: CharacterEyePupilStyle;
   pupilSize: number;
+  pupilOffsetX?: number;
+  pupilOffsetY?: number;
   irisColor: string;
   scleraColor: string;
   eyelidEnabled: boolean;
   eyelidRestHeight: number;
+  eyelidTiltDeg?: number;
   eyelidLowerEnabled: boolean;
   eyelidColor: string;
 }
