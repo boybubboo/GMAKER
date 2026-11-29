@@ -37,6 +37,7 @@ import {
   type RigTestOverride,
   type SkeletonInspection,
 } from './proceduralRigAnimator';
+import { computeCharacterMakerRigSettings } from './characterMakerBuilder';
 import {
   createHardwareWebGL2Context,
   getKnownWebGPUMaxTextureArrayLayers,
@@ -612,6 +613,7 @@ export async function registerGeneratedGlbAsset(opts: {
   linkedInventoryItemId?: string | null;
   plantSubKind?: 'plant' | 'flower';
   flowerRecipe?: FlowerMakerRecipe;
+  rigSettings?: CustomRigSettings;
 }): Promise<{ meta: CustomAssetMeta; buffer: ArrayBuffer }> {
   const gltf = await loader.parseAsync(opts.buffer, '');
   const cached = prepareGLTFScene(gltf, opts.category);
@@ -644,19 +646,33 @@ export async function registerGeneratedGlbAsset(opts: {
     boneNames: cached.skeletonInfo.boneNames,
     animationClips: clipNames,
     clipMap: opts.existingMeta?.clipMap ?? autoMapAnimationClips(clipNames),
-    rigSettings:
-      opts.existingMeta?.rigSettings
-        ? {
-            ...opts.existingMeta.rigSettings,
-            armRelaxAngle:
-              !opts.existingMeta.rigSettings.armRelaxAutoVersion &&
-              opts.existingMeta.rigSettings.armRelaxAngle === 0 &&
-              cached.defaultRigSettings.armRelaxAngle >= 15
-                ? cached.defaultRigSettings.armRelaxAngle
-                : opts.existingMeta.rigSettings.armRelaxAngle,
-            armRelaxAutoVersion: opts.existingMeta.rigSettings.armRelaxAutoVersion ?? 2,
-          }
-        : cached.defaultRigSettings,
+    rigSettings: opts.rigSettings
+      ? {
+          ...opts.rigSettings,
+          boneMap:
+            opts.rigSettings.boneMap && Object.keys(opts.rigSettings.boneMap).length > 0
+              ? { ...opts.rigSettings.boneMap }
+              : { ...cached.defaultRigSettings.boneMap },
+        }
+      : opts.characterRecipe
+        ? computeCharacterMakerRigSettings(
+            opts.characterRecipe,
+            cached.defaultRigSettings,
+            opts.existingMeta?.rigSettings,
+            true
+          )
+        : opts.existingMeta?.rigSettings
+          ? {
+              ...opts.existingMeta.rigSettings,
+              armRelaxAngle:
+                !opts.existingMeta.rigSettings.armRelaxAutoVersion &&
+                opts.existingMeta.rigSettings.armRelaxAngle === 0 &&
+                cached.defaultRigSettings.armRelaxAngle >= 15
+                  ? cached.defaultRigSettings.armRelaxAngle
+                  : opts.existingMeta.rigSettings.armRelaxAngle,
+              armRelaxAutoVersion: opts.existingMeta.rigSettings.armRelaxAutoVersion ?? 2,
+            }
+          : cached.defaultRigSettings,
     mechanisms: opts.mechanisms && opts.mechanisms.length > 0 ? opts.mechanisms : undefined,
     interactionAttributes:
       opts.interactionAttributes !== undefined
@@ -707,9 +723,29 @@ export function resolveRigSettings(
   const defaults = cached.defaultRigSettings;
   const saved = meta?.rigSettings;
   if (!saved) {
+    if (meta?.characterRecipe) {
+      return computeCharacterMakerRigSettings(meta.characterRecipe, defaults);
+    }
     return {
       ...defaults,
       boneMap: { ...defaults.boneMap },
+    };
+  }
+  if (meta?.characterRecipe) {
+    const synced = computeCharacterMakerRigSettings(
+      meta.characterRecipe,
+      defaults,
+      saved,
+      false
+    );
+    return {
+      ...synced,
+      boneMap:
+        saved.boneMap && Object.keys(saved.boneMap).length > 0
+          ? { ...saved.boneMap }
+          : { ...defaults.boneMap },
+      invertedRoles: saved.invertedRoles ? { ...saved.invertedRoles } : undefined,
+      slotTuning: saved.slotTuning ? { ...saved.slotTuning } : undefined,
     };
   }
   const upgradeLegacyArmRelax =

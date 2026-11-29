@@ -3529,6 +3529,7 @@ export type CharacterEyebrowExpression = 'neutral' | 'determined' | 'friendly' |
 export type CharacterMouthStyle =
   | 'none'
   | 'smile'
+  | 'wideLine'
   | 'smirk'
   | 'frown'
   | 'catW'
@@ -3576,6 +3577,10 @@ export interface CharacterMakerDoc {
   /** Multi-segment sculpted muzzle (5 segments + optional rabbit/squirrel cheek split) */
   muzzle?: CharacterMuzzleConfig;
   bellyPatchEnabled: boolean;
+  /** How high the hourglass belly patch extends up the chest & neck toward the mouth base (0 = chest only, 1 = up neck to mouth base) */
+  bellyPatchTopReach?: number;
+  /** Horizontal width multiplier for the belly patch (0.45..1.65, default 1.0) */
+  bellyPatchWidth?: number;
   bellyColor: string;
   extremityTipColor: string;
 
@@ -3593,6 +3598,20 @@ export interface CharacterMakerDoc {
   cheekPosX?: number;
   /** Forward/back depth offset for cheek puffs in meters */
   cheekPosZ?: number;
+  /** Sculpted fleshy brow ridges arching over the eyes and tapering smoothly into the nose bridge and cheeks */
+  browRidgeEnabled?: boolean;
+  /** Size / arch scale of the brow ridge (0.5..2.2, default 1.0) */
+  browRidgeSize?: number;
+  /** Forward protrusion depth over the eye (0.2..2.4, default 1.0) */
+  browRidgeDepth?: number;
+  /** Vertical position offset in meters (-0.05..0.05m, default 0) */
+  browRidgePosY?: number;
+  /** Thickness of the brow ridge fleshy roll (0.4..2.4, default 1.0) */
+  browRidgeThickness?: number;
+  /** Horizontal span / width from nose bridge to cheek (0.5..1.8, default 1.0) */
+  browRidgeSpan?: number;
+  /** Optional custom color for brow ridge (defaults to head color) */
+  browRidgeColor?: string;
   neck: CharacterLimbProfile;
   torso: CharacterLimbProfile;
   belly: CharacterLimbProfile;

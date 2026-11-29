@@ -75,6 +75,20 @@ export interface SdfPrimitive {
   partIndex?: number;
   /** Optional segment seam zone ID (>= 0) for surface segment boundary lines */
   seamZone?: number;
+  /** Optional SDF union island ID (0 = core body/legs, 1..N = independent limb chains) */
+  sdfGroup?: number;
+  /** Optional skinning/color isolation group ID (0 = core body, 1..4 = arms, 5..8 = legs) */
+  skinGroup?: number;
+  /** Joint socket bridge target group (>= 0 enables smooth cross-group blending near this joint) */
+  skinJointBridgeGroup?: number;
+  /** If true, paints vertex color and seamZone without altering SDF geometry or bone skin weights */
+  colorOnly?: boolean;
+  /** Optional smooth upper Y cutoff plane for colorOnly primitives (e.g. stop belly patch cleanly at mouth base) */
+  paintClipMaxY?: number;
+  /** Reference Z coordinate for optional paintClipSlopeZ */
+  paintClipRefZ?: number;
+  /** Optional Z-slope for paintClipMaxY: effClipY = paintClipMaxY + (pz - paintClipRefZ) * paintClipSlopeZ */
+  paintClipSlopeZ?: number;
 }
 
 interface CompiledPrimitive {
@@ -114,6 +128,13 @@ interface CompiledPrimitive {
   partIdx: number;
   seamZone: number;
   seamSlot: number;
+  sdfGroup: number;
+  skinGroup: number;
+  skinJointBridgeGroup: number;
+  colorOnly: boolean;
+  paintClipMaxY: number;
+  paintClipRefZ: number;
+  paintClipSlopeZ: number;
   // Expanded AABB for fast culling
   minX: number;
   minY: number;
@@ -150,7 +171,8 @@ function evalProfileRadius(
   // C1 cosine blend hits exact radii at t = 0, 0.5, 1
   const smooth = 0.5 - 0.5 * Math.cos(u * Math.PI);
   const baseR = ra + (rb - ra) * smooth;
-  const bow = curvature * Math.sin(u * Math.PI) * 0.22 * ((ra + rb) * 0.5);
+  const bowS = Math.sin(u * Math.PI);
+  const bow = curvature * bowS * bowS * 0.22 * ((ra + rb) * 0.5);
   return Math.max(0.004, baseR + bow);
 }
 
@@ -260,12 +282,14 @@ function compilePrimitives(
 ): {
   addPrims: CompiledPrimitive[];
   subPrims: CompiledPrimitive[];
+  paintPrims: CompiledPrimitive[];
   bounds: THREE.Box3;
   seamZoneBySlot: number[];
   seamPartIdxBySlot: number[];
 } {
   const addPrims: CompiledPrimitive[] = [];
   const subPrims: CompiledPrimitive[] = [];
+  const paintPrims: CompiledPrimitive[] = [];
   const bounds = new THREE.Box3();
   const padMargin = Math.max(0.08, blendK * 1.6);
   const seamSlotMap = new Map<number, number>();
@@ -377,6 +401,13 @@ function compilePrimitives(
       partIdx,
       seamZone,
       seamSlot,
+      sdfGroup: Math.max(0, p.sdfGroup ?? 0),
+      skinGroup: Math.max(0, p.skinGroup ?? 0),
+      skinJointBridgeGroup: p.skinJointBridgeGroup ?? -1,
+      colorOnly: Boolean(p.colorOnly),
+      paintClipMaxY: p.paintClipMaxY !== undefined ? p.paintClipMaxY : 1e6,
+      paintClipRefZ: p.paintClipRefZ ?? 0,
+      paintClipSlopeZ: p.paintClipSlopeZ ?? 0,
       minX: minX - padMargin,
       minY: minY - padMargin,
       minZ: minZ - padMargin,
@@ -385,7 +416,9 @@ function compilePrimitives(
       maxZ: maxZ + padMargin,
     };
 
-    if (op === 'sub') {
+    if (compiled.colorOnly) {
+      paintPrims.push(compiled);
+    } else if (op === 'sub') {
       subPrims.push(compiled);
     } else {
       addPrims.push(compiled);
@@ -397,17 +430,22 @@ function compilePrimitives(
   // Sort larger-blend core primitives first so finer details (fingers/claws) fillet smoothly onto them
   addPrims.sort((a, b) => b.blendScale - a.blendScale);
 
-  return { addPrims, subPrims, bounds, seamZoneBySlot, seamPartIdxBySlot };
+  return { addPrims, subPrims, paintPrims, bounds, seamZoneBySlot, seamPartIdxBySlot };
 }
 
 export class SdfFieldEvaluator {
   private readonly addPrims: CompiledPrimitive[];
   private readonly subPrims: CompiledPrimitive[];
+  private readonly paintPrims: CompiledPrimitive[];
   private readonly blendK: number;
   private readonly seamZoneBySlot: number[];
   private readonly seamPartIdxBySlot: number[];
   private readonly _partMinD = new Float32Array(CHARACTER_PART_KEYS.length);
   private readonly _seamMinD: Float32Array;
+  private readonly _sdfGroupD: Float64Array;
+  private readonly hasSdfGroups: boolean;
+  private readonly _bridgeMinD: Float32Array;
+  private readonly hasSkinGroups: boolean;
   public readonly bounds: THREE.Box3;
 
   constructor(primitives: SdfPrimitive[], blendK: number) {
@@ -415,10 +453,23 @@ export class SdfFieldEvaluator {
     const compiled = compilePrimitives(primitives, this.blendK);
     this.addPrims = compiled.addPrims;
     this.subPrims = compiled.subPrims;
+    this.paintPrims = compiled.paintPrims;
     this.bounds = compiled.bounds;
     this.seamZoneBySlot = compiled.seamZoneBySlot;
     this.seamPartIdxBySlot = compiled.seamPartIdxBySlot;
     this._seamMinD = new Float32Array(Math.max(1, this.seamZoneBySlot.length));
+    let maxSdfGroup = 0;
+    let maxSkinGroup = 0;
+    for (let i = 0; i < this.addPrims.length; i++) {
+      const p = this.addPrims[i];
+      if (p.sdfGroup > maxSdfGroup) maxSdfGroup = p.sdfGroup;
+      if (p.skinGroup > maxSkinGroup) maxSkinGroup = p.skinGroup;
+      if (p.skinJointBridgeGroup > maxSkinGroup) maxSkinGroup = p.skinJointBridgeGroup;
+    }
+    this.hasSdfGroups = maxSdfGroup > 0;
+    this._sdfGroupD = new Float64Array(maxSdfGroup + 1);
+    this.hasSkinGroups = maxSkinGroup > 0;
+    this._bridgeMinD = new Float32Array(maxSkinGroup + 1);
   }
 
   public evaluate(px: number, py: number, pz: number): number {
@@ -429,20 +480,49 @@ export class SdfFieldEvaluator {
     let d = 1e6;
     const baseK = this.blendK;
 
-    for (let i = 0; i < len; i++) {
-      const p = adds[i];
-      // Fast coarse box skip when already closer to another primitive than this box
-      const kLocal = baseK * p.blendScale;
-      if (d < 1e4) {
-        const dx = px < p.minX ? p.minX - px : px > p.maxX ? px - p.maxX : 0;
-        const dy = py < p.minY ? p.minY - py : py > p.maxY ? py - p.maxY : 0;
-        const dz = pz < p.minZ ? p.minZ - pz : pz > p.maxZ ? pz - p.maxZ : 0;
-        if (dx * dx + dy * dy + dz * dz > (Math.max(0, d) + kLocal + 0.05) ** 2) {
-          continue;
+    if (!this.hasSdfGroups) {
+      for (let i = 0; i < len; i++) {
+        const p = adds[i];
+        // Fast coarse box skip when already closer to another primitive than this box
+        const kLocal = baseK * p.blendScale;
+        if (d < 1e4) {
+          const dx = px < p.minX ? p.minX - px : px > p.maxX ? px - p.maxX : 0;
+          const dy = py < p.minY ? p.minY - py : py > p.maxY ? py - p.maxY : 0;
+          const dz = pz < p.minZ ? p.minZ - pz : pz > p.maxZ ? pz - p.maxZ : 0;
+          if (dx * dx + dy * dy + dz * dz > (Math.max(0, d) + kLocal + 0.05) ** 2) {
+            continue;
+          }
+        }
+        const { d: pd } = evalPrimitiveDist(p, px, py, pz);
+        d = d > 1e4 ? pd : sminPoly(d, pd, kLocal);
+      }
+    } else {
+      const groupD = this._sdfGroupD;
+      groupD.fill(1e6);
+      for (let i = 0; i < len; i++) {
+        const p = adds[i];
+        const g = p.sdfGroup;
+        const curD = groupD[g];
+        const kLocal = baseK * p.blendScale;
+        if (curD < 1e4) {
+          const dx = px < p.minX ? p.minX - px : px > p.maxX ? px - p.maxX : 0;
+          const dy = py < p.minY ? p.minY - py : py > p.maxY ? py - p.maxY : 0;
+          const dz = pz < p.minZ ? p.minZ - pz : pz > p.maxZ ? pz - p.maxZ : 0;
+          if (dx * dx + dy * dy + dz * dz > (Math.max(0, curD) + kLocal + 0.05) ** 2) {
+            continue;
+          }
+        }
+        const { d: pd } = evalPrimitiveDist(p, px, py, pz);
+        groupD[g] = curD > 1e4 ? pd : sminPoly(curD, pd, kLocal);
+      }
+      d = groupD[0];
+      const crossK = Math.min(0.01, baseK * 0.14);
+      for (let g = 1; g < groupD.length; g++) {
+        const dg = groupD[g];
+        if (dg < 1e4) {
+          d = d > 1e4 ? dg : sminPoly(d, dg, crossK);
         }
       }
-      const { d: pd } = evalPrimitiveDist(p, px, py, pz);
-      d = d > 1e4 ? pd : sminPoly(d, pd, kLocal);
     }
 
     for (let i = 0; i < this.subPrims.length; i++) {
@@ -496,6 +576,9 @@ export class SdfFieldEvaluator {
     const sharpnessSkin = 1 / Math.max(0.035, this.blendK * 0.9 + 0.035);
 
     let minD = 1e6;
+    let winnerSkinGroup = 0;
+    let winnerPartIdx = 0;
+    let winnerIsBridgeSocket = false;
     const dists: number[] = new Array(adds.length);
     const ts: number[] = new Array(adds.length);
 
@@ -505,6 +588,10 @@ export class SdfFieldEvaluator {
     if (outPartWeights) {
       partMinD.fill(99);
       seamMinD.fill(99);
+    }
+    const bridgeMinD = this._bridgeMinD;
+    if (this.hasSkinGroups) {
+      bridgeMinD.fill(99);
     }
 
     for (let i = 0; i < adds.length; i++) {
@@ -520,7 +607,15 @@ export class SdfFieldEvaluator {
       const res = evalPrimitiveDist(p, px, py, pz);
       dists[i] = res.d;
       ts[i] = res.t;
-      if (res.d < minD) minD = res.d;
+      if (res.d < minD) {
+        minD = res.d;
+        winnerSkinGroup = p.skinGroup;
+        winnerPartIdx = p.partIdx;
+        winnerIsBridgeSocket = p.skinJointBridgeGroup > 0;
+      }
+      if (this.hasSkinGroups && p.skinJointBridgeGroup > 0 && res.d < bridgeMinD[p.skinJointBridgeGroup]) {
+        bridgeMinD[p.skinJointBridgeGroup] = res.d;
+      }
       if (outPartWeights) {
         if (p.partIdx >= 0 && res.d < partMinD[p.partIdx]) {
           partMinD[p.partIdx] = res.d;
@@ -538,14 +633,51 @@ export class SdfFieldEvaluator {
 
     // Accumulate bone influences in a small flat array (characters typically have 18-32 bones)
     const boneAcc = new Float32Array(Math.max(1, boneCount));
+    const bridgeStart = Math.max(0.012, this.blendK * 0.25);
+    const bridgeEnd = Math.max(0.036, this.blendK * 0.65);
 
     for (let i = 0; i < adds.length; i++) {
       const di = dists[i];
       if (di > 50) continue;
       const p = adds[i];
+
+      // Anatomical skin/color group isolation:
+      // Arms (1..4) never leak weights/colors onto belly/hips/thighs (0, 5..8), and vice versa,
+      // blending smoothly ONLY across the upper-chest shoulder socket (skinJointBridgeGroup).
+      let groupGate = 1.0;
+      if (this.hasSkinGroups && p.skinGroup !== winnerSkinGroup) {
+        const pg = p.skinGroup;
+        const wg = winnerSkinGroup;
+        const pIsLeg = pg >= 5;
+        const wIsLeg = wg >= 5;
+        if ((pg === 0 && wIsLeg) || (wg === 0 && pIsLeg)) {
+          // Body/hips (0) <-> Legs (5..8) blend smoothly at hip joints; disallow cross-leg leakage
+          groupGate = 1.0;
+        } else if (wg === 0 && pg >= 1 && pg <= 4) {
+          // Vertex is on core body (torso/belly/hips): only upperArm right at shoulder socket may bridge with torso/socket
+          if (p.skinJointBridgeGroup === 0 && (winnerPartIdx === 5 || winnerIsBridgeSocket)) {
+            const bd = bridgeMinD[pg];
+            groupGate = 1 - THREE.MathUtils.smoothstep(bd, bridgeStart, bridgeEnd);
+          } else {
+            groupGate = 0;
+          }
+        } else if (wg >= 1 && wg <= 4 && pg === 0) {
+          // Vertex is on an arm: only shoulder socket / upper torso right at shoulder socket may bridge
+          if (p.skinJointBridgeGroup === wg || p.partIdx === 5) {
+            const bd = bridgeMinD[wg];
+            groupGate = 1 - THREE.MathUtils.smoothstep(bd, bridgeStart, bridgeEnd);
+          } else {
+            groupGate = 0;
+          }
+        } else {
+          groupGate = 0;
+        }
+      }
+      if (groupGate <= 1e-4) continue;
+
       const delta = Math.max(0, di - minD);
 
-      const cw = Math.exp(-delta * sharpnessColor / Math.max(0.35, p.blendScale));
+      const cw = Math.exp(-delta * sharpnessColor / Math.max(0.35, p.blendScale)) * groupGate;
       if (cw > 1e-4) {
         rAcc += p.r * cw;
         gAcc += p.g * cw;
@@ -553,7 +685,7 @@ export class SdfFieldEvaluator {
         cWeightSum += cw;
       }
 
-      const sw = Math.exp(-delta * sharpnessSkin);
+      const sw = Math.exp(-delta * sharpnessSkin) * groupGate;
       if (sw > 1e-4) {
         const bA = Math.min(boneCount - 1, Math.max(0, p.boneA));
         const bB = Math.min(boneCount - 1, Math.max(0, p.boneB));
@@ -563,6 +695,71 @@ export class SdfFieldEvaluator {
           boneAcc[bB] += sw * lerpFrac;
         } else {
           boneAcc[bA] += sw;
+        }
+      }
+    }
+
+    // Surface colorOnly paint primitives (e.g. contour-following hourglass belly-to-mouth patch)
+    const paints = this.paintPrims;
+    if (paints.length > 0 && cWeightSum > 1e-6) {
+      let paintD = 1e6;
+      let paintR = 0;
+      let paintG = 0;
+      let paintB = 0;
+      let bestPaintD = 1e6;
+      let bestSeamSlot = -1;
+      let clipMaxY = 1e6;
+      let clipRefZ = 0;
+      let clipSlopeZ = 0;
+      let blendSum = 0;
+      let blendCount = 0;
+
+      for (let i = 0; i < paints.length; i++) {
+        const pt = paints[i];
+        const dx = px < pt.minX ? pt.minX - px : px > pt.maxX ? px - pt.maxX : 0;
+        const dy = py < pt.minY ? pt.minY - py : py > pt.maxY ? py - pt.maxY : 0;
+        const dz = pz < pt.minZ ? pt.minZ - pz : pz > pt.maxZ ? pz - pt.maxZ : 0;
+        if (dx * dx + dy * dy + dz * dz > 0.35) continue;
+
+        const res = evalPrimitiveDist(pt, px, py, pz);
+        const kPaint = Math.max(0.012, this.blendK * pt.blendScale);
+        paintD = paintD > 1e4 ? res.d : sminPoly(paintD, res.d, kPaint);
+        blendSum += pt.blendScale;
+        blendCount++;
+        if (res.d < bestPaintD) {
+          bestPaintD = res.d;
+          paintR = pt.r;
+          paintG = pt.g;
+          paintB = pt.b;
+          bestSeamSlot = pt.seamSlot;
+        }
+        if (pt.paintClipMaxY < clipMaxY) {
+          clipMaxY = pt.paintClipMaxY;
+          clipRefZ = pt.paintClipRefZ;
+          clipSlopeZ = pt.paintClipSlopeZ;
+        }
+      }
+
+      if (paintD < 1e4) {
+        if (clipMaxY < 1e5) {
+          const effClipY = clipMaxY + (pz - clipRefZ) * clipSlopeZ;
+          paintD = smaxPoly(paintD, py - effClipY, 0.012);
+        }
+        const avgBlend = blendCount > 0 ? blendSum / blendCount : 0.4;
+        const feather = Math.max(0.01, this.blendK * avgBlend * 0.42);
+        if (paintD < feather) {
+          const alpha = 1 - THREE.MathUtils.smoothstep(paintD, -0.002, feather);
+          if (alpha > 1e-3) {
+            const baseR = rAcc / cWeightSum;
+            const baseG = gAcc / cWeightSum;
+            const baseB = bAcc / cWeightSum;
+            rAcc = (baseR + (paintR - baseR) * alpha) * cWeightSum;
+            gAcc = (baseG + (paintG - baseG) * alpha) * cWeightSum;
+            bAcc = (baseB + (paintB - baseB) * alpha) * cWeightSum;
+            if (outPartWeights && alpha > 0.35 && bestSeamSlot >= 0 && -0.02 < seamMinD[bestSeamSlot]) {
+              seamMinD[bestSeamSlot] = -0.02;
+            }
+          }
         }
       }
     }

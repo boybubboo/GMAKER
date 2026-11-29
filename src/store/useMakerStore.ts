@@ -50,6 +50,7 @@ import type {
   CustomAssetMeta,
   CustomClipSlot,
   CustomMotionPreset,
+  CustomRigSettings,
   CustomTextureAssetMeta,
   CustomTextureResolution,
   DoorConfig,
@@ -978,6 +979,7 @@ export function useMakerStore() {
       linkedInventoryItemId?: string | null;
       plantSubKind?: 'plant' | 'flower';
       flowerRecipe?: FlowerMakerRecipe;
+      rigSettings?: CustomRigSettings;
     }): Promise<CustomAssetMeta> => {
       const existingMeta = opts.existingAssetId
         ? customAssets.find((a) => a.id === opts.existingAssetId)
@@ -1001,6 +1003,7 @@ export function useMakerStore() {
         linkedInventoryItemId: opts.linkedInventoryItemId,
         plantSubKind: opts.plantSubKind,
         flowerRecipe: opts.flowerRecipe,
+        rigSettings: opts.rigSettings,
       });
       await saveAssetRecord(meta, buffer);
       if (meta.thumbnailDataUrl) {

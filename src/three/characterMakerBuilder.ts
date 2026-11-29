@@ -30,6 +30,7 @@ import type {
   CharacterSpikesConfig,
   CharacterSurfaceCoatConfig,
   CharacterTeethStyle,
+  CustomRigSettings,
 } from '../types/maker';
 import { getSavedCharacterSpeciesDefault } from '../utils/defaultCharacterPresets';
 import { evaluateFurDensityMultiplierAt } from './furDensityPainter';
@@ -398,6 +399,13 @@ export interface ResolvedCharacterExtras {
   cheekPosY: number;
   cheekPosX: number;
   cheekPosZ: number;
+  browRidgeEnabled: boolean;
+  browRidgeSize: number;
+  browRidgeDepth: number;
+  browRidgePosY: number;
+  browRidgeThickness: number;
+  browRidgeSpan: number;
+  browRidgeColor: string;
   eyeSideConfig: CharacterEyeSculptConfig;
   eyebrowSideConfig: CharacterEyebrowSculptConfig;
   mouthSideConfig: CharacterMouthSculptConfig;
@@ -1300,6 +1308,13 @@ export function resolveCharacterExtras(doc: CharacterMakerDoc): ResolvedCharacte
     cheekPosY: doc.cheekPosY ?? 0,
     cheekPosX: doc.cheekPosX ?? 0,
     cheekPosZ: doc.cheekPosZ ?? 0,
+    browRidgeEnabled: doc.browRidgeEnabled ?? false,
+    browRidgeSize: doc.browRidgeSize ?? 1.0,
+    browRidgeDepth: doc.browRidgeDepth ?? 1.0,
+    browRidgePosY: doc.browRidgePosY ?? 0.0,
+    browRidgeThickness: doc.browRidgeThickness ?? 1.0,
+    browRidgeSpan: doc.browRidgeSpan ?? 1.0,
+    browRidgeColor: doc.browRidgeColor || doc.head.color,
     eyeSideConfig: (() => {
       const baseSide: CharacterEyeSideConfig = {
         enabled: true,
@@ -1425,8 +1440,16 @@ export function createDefaultCharacterDoc(): CharacterMakerDoc {
     snoutColor: '#F6CFAF',
     muzzle: createMuzzlePreset('none', '#F6CFAF'),
     bellyPatchEnabled: false,
+    bellyPatchTopReach: 0,
+    bellyPatchWidth: 1.0,
     bellyColor: '#FCE8D5',
     extremityTipColor: '#3B2F2F',
+    browRidgeEnabled: false,
+    browRidgeSize: 1.0,
+    browRidgeDepth: 1.0,
+    browRidgePosY: 0.0,
+    browRidgeThickness: 1.0,
+    browRidgeSpan: 1.0,
 
     head: {
       startRadius: 0.155,
@@ -2227,6 +2250,15 @@ export const CHARACTER_PRESETS: CharacterPresetInfo[] = [
         tailStyle: 'geckoTail',
         tailCurl: 1.0,
         tailProfile: { startRadius: 0.088, midRadius: 0.064, endRadius: 0.026, curvature: 0.2, length: 0.95, color: '#22C55E' },
+        browRidgeEnabled: true,
+        browRidgeSize: 1.15,
+        browRidgeDepth: 1.3,
+        browRidgePosY: 0.008,
+        browRidgeThickness: 1.15,
+        browRidgeSpan: 1.05,
+        bellyPatchEnabled: true,
+        bellyPatchTopReach: 1.0,
+        bellyPatchWidth: 1.05,
         eyeFlatness: 0.98,
         eyeSize: 0.056,
         eyeAspectX: 1.05,
@@ -2240,7 +2272,8 @@ export const CHARACTER_PRESETS: CharacterPresetInfo[] = [
         eyelidColor: '#16A34A',
         eyelidRestHeight: 0.14,
         eyebrowEnabled: false,
-        mouthStyle: 'openSmile',
+        mouthStyle: 'wideLine',
+        mouthWidthScale: 1.35,
         mouthSize: 1.15,
         mouthOffsetY: -0.015,
         mouthOffsetZ: 0.01,
@@ -6838,7 +6871,7 @@ export function buildCharacterRigAndMesh(
   const sinSpread = Math.sin(spreadRad);
   const isBirdWingArm = doc.handStyle === 'birdWing';
   const upperSinFactor = isBirdWingArm ? 0.32 : 1.0;
-  const lowerSinFactor = isBirdWingArm ? 1.15 : 0.88;
+  const lowerSinFactor = isBirdWingArm ? 1.15 : 1.0;
 
   const lShoulderPos = new THREE.Vector3(shoulderX, shoulderY, 0);
   const lElbowPos = new THREE.Vector3(
@@ -7093,6 +7126,51 @@ export function buildCharacterRigAndMesh(
       tMid1 = pts[1].clone();
       tMid2 = pts[3].clone();
       tTip = pts[4].clone();
+    } else if (doc.tailStyle === 'geckoTail') {
+      // Smooth coiled gecko spiral: exits rump backward (-Z), sweeps up the outside, and coils inward with clear back separation
+      const bodyBackZ = -Math.max(
+        doc.hips.midRadius * (doc.hips.squashZ ?? 1.06),
+        doc.belly.midRadius * (doc.belly.squashZ ?? 1.12),
+        doc.torso.startRadius * (doc.torso.squashZ ?? 0.94)
+      );
+      const maxCoilR = Math.max(0.16, (neckBaseY - hipY) * 0.36) * (tLen / 0.72);
+      const coilCenterY = Math.max(
+        tBase.y + maxCoilR * 0.72,
+        tBase.y + maxCoilR * 0.88 + (tailCurlVal - 1.0) * 0.1
+      );
+      const coilZ = Math.min(tBase.z - maxCoilR * 0.95, bodyBackZ - maxCoilR * 0.85 - 0.035);
+      const startAngle = -Math.PI * 0.34;
+      const totalSweep =
+        Math.PI *
+        Math.max(
+          0.95,
+          2.0 + Math.max(-0.4, tailCurlVal) * 1.15 + (tailTipCurlVal - 0.55) * 0.6
+        );
+      const steps = 15;
+      const coilEntry = new THREE.Vector3(
+        0,
+        coilCenterY + Math.sin(startAngle) * maxCoilR,
+        coilZ + Math.cos(startAngle) * maxCoilR
+      );
+      const stemMid = new THREE.Vector3(
+        0,
+        (tBase.y + coilEntry.y) * 0.5 - 0.012,
+        (tBase.z + coilEntry.z) * 0.5
+      );
+      const pts: THREE.Vector3[] = [tBase.clone(), stemMid];
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        // Sweep negative angles so bottom-front (-61deg) flows backward (-Z) -> up (+Y) -> forward (+Z) -> inward coil
+        const ang = startAngle - f * totalSweep;
+        const rad = maxCoilR * (1 - f * 0.76);
+        pts.push(
+          new THREE.Vector3(0, coilCenterY + Math.sin(ang) * rad, coilZ + Math.cos(ang) * rad)
+        );
+      }
+      tailSplinePts = pts;
+      tMid1 = pts[Math.min(pts.length - 1, 4)].clone();
+      tMid2 = pts[Math.min(pts.length - 1, 9)].clone();
+      tTip = pts[pts.length - 1].clone();
     } else {
       const sDelta = tailSCurveVal - 0.45;
       const tipDelta = tailTipCurlVal - 0.55;
@@ -7276,17 +7354,19 @@ export function buildCharacterRigAndMesh(
     partKey: 'torso',
   });
 
-  // Shoulder bridge
-  if (doc.shoulderWidth > 0.14) {
+  // Shoulder bridge connecting upper chest smoothly out to both shoulder pivots (prevents chest taper)
+  if (doc.shoulderWidth > 0.08) {
+    const bridgeCapR = Math.max(doc.upperArm.startRadius * 1.04, shoulderBridgeR * 0.72);
+    const bridgeMidR = Math.max(shoulderBridgeR, doc.upperArm.startRadius * 1.02);
     prims.push({
       kind: 'capsule',
-      a: [-shoulderX * 0.72, shoulderY - 0.008, 0],
-      b: [shoulderX * 0.72, shoulderY - 0.008, 0],
-      startRadius: doc.upperArm.startRadius * 1.1,
-      midRadius: shoulderBridgeR,
-      endRadius: doc.upperArm.startRadius * 1.1,
-      curvature: 0.08,
-      blendScale: 0.84,
+      a: [-shoulderX * 0.9, shoulderY - 0.006, 0],
+      b: [shoulderX * 0.9, shoulderY - 0.006, 0],
+      startRadius: bridgeCapR,
+      midRadius: bridgeMidR,
+      endRadius: bridgeCapR,
+      curvature: 0.06,
+      blendScale: 0.76,
       color: hexToRgbTuple(doc.torso.color),
       boneA: chestB.index,
       partKey: 'torso',
@@ -7294,6 +7374,7 @@ export function buildCharacterRigAndMesh(
   }
 
   // Belly Patch
+  const bellyPatchWidthScale = THREE.MathUtils.clamp(doc.bellyPatchWidth ?? 1.0, 0.45, 1.65);
   if (doc.bellyPatchEnabled) {
     const isBirdBelly = doc.handStyle === 'birdWing' || ext.beakStyle !== 'none';
     const bellyPatchZ =
@@ -7304,7 +7385,7 @@ export function buildCharacterRigAndMesh(
       kind: 'ellipsoid',
       a: [0, (spineBaseY + chestY) * (isBirdBelly ? 0.51 : 0.52), bellyPatchZ],
       b: [
-        doc.belly.midRadius * (isBirdBelly ? 0.92 : 0.78),
+        doc.belly.midRadius * (isBirdBelly ? 0.92 : 0.78) * bellyPatchWidthScale,
         (chestY - spineBaseY + doc.torso.length * (isBirdBelly ? 0.62 : 0.5)) * (isBirdBelly ? 0.56 : 0.52),
         doc.belly.midRadius * (isBirdBelly ? 0.62 : 0.52),
       ],
@@ -7459,9 +7540,7 @@ export function buildCharacterRigAndMesh(
     });
   }
 
-  const headSdfPrims = prims.slice(headPrimStartIdx);
-
-  // 5-Segment Sculpted Muzzle + Optional Dual Oval Split Cheek Pads (bunny/squirrel/cat)
+  // 5-Segment Sculpted Muzzle geometry & anchors (referenced for head & brow bridge)
   const muzzleCfg = ext.muzzle;
   const hasMuzzle = muzzleCfg.preset !== 'none' && muzzleCfg.length > 0.012;
   const muzzleStartPt = new THREE.Vector3(
@@ -7473,6 +7552,104 @@ export function buildCharacterRigAndMesh(
   const muzzleDir = new THREE.Vector3(0, -Math.sin(muzzleTiltRad), Math.cos(muzzleTiltRad)).normalize();
   const muzzleEndPt = muzzleStartPt.clone().addScaledVector(muzzleDir, hasMuzzle ? muzzleCfg.length : 0);
   const muzzlePts: THREE.Vector3[] = [];
+
+  // Head Segment 5: Sculpted Fleshy Brow Ridges (arch over eyes, tapering smoothly into nose bridge & cheeks)
+  if (ext.browRidgeEnabled) {
+    const bSize = THREE.MathUtils.clamp(ext.browRidgeSize, 0.4, 2.4);
+    const bDepth = THREE.MathUtils.clamp(ext.browRidgeDepth, 0.2, 2.5);
+    const bThickness = THREE.MathUtils.clamp(ext.browRidgeThickness, 0.4, 2.4);
+    const bPosY = THREE.MathUtils.clamp(ext.browRidgePosY, -0.06, 0.06);
+    const bSpan = THREE.MathUtils.clamp(ext.browRidgeSpan, 0.5, 1.8);
+
+    const eyeR = Math.max(0.028, doc.eyeSize);
+    const eyeSpacing = Math.max(0.038, doc.eyeSpacing);
+    const epY = headCenterY + doc.eyeHeight;
+    const headRx = Math.max(0.06, doc.head.midRadius * (doc.head.squashX ?? 1.0));
+    const headRz = Math.max(0.06, doc.head.midRadius * (doc.head.squashZ ?? 1.04));
+
+    const getSkullFrontZ = (x: number): number => {
+      const xRatio = THREE.MathUtils.clamp(Math.abs(x) / headRx, 0, 0.98);
+      const zFrac = Math.sqrt(Math.max(0.01, 1 - xRatio * xRatio));
+      return doc.headForwardTilt + headRz * zFrac;
+    };
+
+    const skullZAtEye = getSkullFrontZ(eyeSpacing);
+    const eyeApexZ = skullZAtEye + eyeR * (1.08 - doc.eyeFlatness * 0.45);
+
+    // Base cross-sectional radius of the brow ridge fleshy roll
+    const baseThicknessR = Math.max(0.007, 0.018 * (eyeR / 0.052) * bThickness);
+    const rApex = baseThicknessR * 1.18;
+    const rInner = baseThicknessR * 0.96;
+    const rOuter = baseThicknessR * 0.94;
+    const rMedial = Math.max(0.0035, baseThicknessR * 0.24);
+    const rLateral = Math.max(0.0035, baseThicknessR * 0.22);
+    const ridgeBlendScale = THREE.MathUtils.clamp(0.36 * Math.sqrt(bThickness), 0.28, 0.46);
+    const ridgeCol = hexToRgbTuple(ext.browRidgeColor || doc.head.color);
+
+    const sides: (1 | -1)[] = doc.eyeCount === 1 ? [1, -1] : [-1, 1];
+    sides.forEach((sideSign) => {
+      const isCyclopsHalf = doc.eyeCount === 1;
+      const xMedial = isCyclopsHalf ? 0 : sideSign * Math.max(0.016, eyeSpacing * 0.38 * bSpan);
+      const noseBridgeZ = hasMuzzle
+        ? Math.max(getSkullFrontZ(xMedial), muzzleStartPt.z + muzzleCfg.segments[0].ry * 0.6)
+        : getSkullFrontZ(xMedial);
+      const yMedial = isCyclopsHalf ? epY + eyeR * (1.02 + 0.16 * bSize) + bPosY : epY - eyeR * 0.12 + bPosY;
+      const zMedial = isCyclopsHalf
+        ? eyeApexZ * 0.98 + (eyeR * 0.35) * (bDepth - 1.0) + 0.006 * bDepth
+        : noseBridgeZ - rMedial * 0.35;
+
+      const xInner = isCyclopsHalf ? sideSign * (eyeR * 0.45 * bSpan) : sideSign * (eyeSpacing * 0.72 * bSpan);
+      const yInner = epY + eyeR * 0.74 * bSize + bPosY;
+      const skullZInner = getSkullFrontZ(xInner);
+      const zInner = skullZInner + (eyeApexZ - skullZInner) * 0.76 * bDepth + (bDepth - 1.0) * 0.012;
+
+      const xApex = isCyclopsHalf ? sideSign * (eyeR * 0.88 * bSpan) : sideSign * (eyeSpacing * 1.02);
+      const yApex = epY + eyeR * (1.04 + 0.16 * bSize) + bPosY;
+      const zApex = eyeApexZ * 0.98 + (eyeR * 0.35) * (bDepth - 1.0) + 0.006 * bDepth;
+
+      const xOuter = isCyclopsHalf ? sideSign * (eyeR * 1.25 * bSpan) : sideSign * (eyeSpacing * 1.34 * bSpan);
+      const yOuter = epY + eyeR * 0.56 * bSize + bPosY;
+      const skullZOuter = getSkullFrontZ(xOuter);
+      const zOuter = skullZOuter + (eyeApexZ - skullZOuter) * 0.52 * bDepth - 0.006;
+
+      const xLateral = isCyclopsHalf
+        ? sideSign * (eyeR * 1.55 * bSpan)
+        : sideSign * Math.max(eyeSpacing * 1.54, (eyeSpacing + eyeR * 1.02) * bSpan);
+      const yLateral = epY - eyeR * 0.32 + bPosY;
+      const skullZLateral = getSkullFrontZ(xLateral);
+      const zLateral = skullZLateral - rLateral * 0.42;
+
+      const nodes: { pt: [number, number, number]; rA: number; rB: number; oval: [number, number]; curv: number }[] = [
+        { pt: [xMedial, yMedial, zMedial], rA: rMedial, rB: rInner, oval: [1.06, 0.92], curv: 0.04 },
+        { pt: [xInner, yInner, zInner], rA: rInner, rB: rApex, oval: [1.12, 0.88], curv: 0.08 },
+        { pt: [xApex, yApex, zApex], rA: rApex, rB: rOuter, oval: [1.12, 0.88], curv: 0.08 },
+        { pt: [xOuter, yOuter, zOuter], rA: rOuter, rB: rLateral, oval: [1.06, 0.92], curv: 0.04 },
+        { pt: [xLateral, yLateral, zLateral], rA: rLateral, rB: rLateral, oval: [1.04, 0.94], curv: 0.0 },
+      ];
+
+      for (let s = 0; s < 4; s++) {
+        const nA = nodes[s];
+        const nB = nodes[s + 1];
+        prims.push({
+          kind: 'capsule',
+          a: nA.pt,
+          b: nB.pt,
+          oval: nA.oval,
+          startRadius: nA.rA,
+          midRadius: (nA.rA + nA.rB) * 0.5,
+          endRadius: nA.rB,
+          curvature: nA.curv,
+          blendScale: ridgeBlendScale,
+          color: ridgeCol,
+          boneA: headB.index,
+          partKey: 'headCrown',
+          seamZone: 18,
+        });
+      }
+    });
+  }
+
+  const headSdfPrims = prims.slice(headPrimStartIdx);
 
   if (hasMuzzle) {
     const mCol = hexToRgbTuple(muzzleCfg.color);
@@ -7564,6 +7741,7 @@ export function buildCharacterRigAndMesh(
     const loPartKey: CharacterBodyPartKey = isExtra ? 'extraArm' : 'lowerArm';
     const handPartKey: CharacterBodyPartKey | undefined = isExtra ? 'extraArm' : undefined;
     const handSeamZone = isExtra ? undefined : 15;
+    const armGroup = isExtra ? (sideSign === 1 ? 3 : 4) : (sideSign === 1 ? 1 : 2);
 
     if (doc.handStyle === 'birdWing' && includeHand) {
       // Full, wide-span airfoil wing body replacing tubular arm + hand
@@ -7682,6 +7860,30 @@ export function buildCharacterRigAndMesh(
       return;
     }
 
+    if (!isExtra) {
+      const socketIn = new THREE.Vector3(sh.x * 0.86, sh.y, sh.z);
+      const socketR = upProf.startRadius * 1.03;
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(socketIn),
+        b: tupleVec(sh),
+        startRadius: socketR * 0.98,
+        midRadius: socketR,
+        endRadius: socketR,
+        curvature: 0,
+        blendScale: 0.54,
+        color: hexToRgbTuple(upProf.color),
+        boneA: chestB.index,
+        boneB: upIdx,
+        boneLerp: 0.55,
+        partKey: upPartKey,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+        skinJointBridgeGroup: armGroup,
+      });
+    }
+
     prims.push({
       kind: 'capsule',
       a: tupleVec(sh),
@@ -7690,12 +7892,15 @@ export function buildCharacterRigAndMesh(
       midRadius: upProf.midRadius,
       endRadius: upProf.endRadius,
       curvature: upProf.curvature,
-      blendScale: 0.78,
+      blendScale: 0.58,
       color: hexToRgbTuple(upProf.color),
       boneA: upIdx,
       boneB: loIdx,
-      boneLerp: 0.65,
+      boneLerp: 0.55,
       partKey: upPartKey,
+      sdfGroup: armGroup,
+      skinGroup: armGroup,
+      skinJointBridgeGroup: isExtra ? -1 : 0,
     });
     prims.push({
       kind: 'capsule',
@@ -7711,6 +7916,8 @@ export function buildCharacterRigAndMesh(
       boneB: handIdx,
       boneLerp: 0.45,
       partKey: loPartKey,
+      sdfGroup: armGroup,
+      skinGroup: armGroup,
     });
 
     if (!includeHand) return;
@@ -7735,6 +7942,8 @@ export function buildCharacterRigAndMesh(
         boneA: handIdx,
         partKey: handPartKey,
         seamZone: handSeamZone,
+        sdfGroup: armGroup,
+        skinGroup: armGroup,
       });
       return;
     }
@@ -7755,6 +7964,8 @@ export function buildCharacterRigAndMesh(
         boneA: handIdx,
         partKey: handPartKey,
         seamZone: handSeamZone,
+        sdfGroup: armGroup,
+        skinGroup: armGroup,
       });
       return;
     }
@@ -7775,6 +7986,8 @@ export function buildCharacterRigAndMesh(
         boneA: handIdx,
         partKey: handPartKey,
         seamZone: handSeamZone,
+        sdfGroup: armGroup,
+        skinGroup: armGroup,
       });
       for (let t = -1; t <= 1; t++) {
         const toeBase = pawEnd.clone().add(new THREE.Vector3(0, -0.01 * hs, t * 0.025 * hs));
@@ -7792,6 +8005,8 @@ export function buildCharacterRigAndMesh(
           boneA: handIdx,
           partKey: handPartKey,
           seamZone: handSeamZone,
+          sdfGroup: armGroup,
+          skinGroup: armGroup,
         });
       }
       return;
@@ -7812,6 +8027,8 @@ export function buildCharacterRigAndMesh(
         boneA: handIdx,
         partKey: handPartKey,
         seamZone: handSeamZone,
+        sdfGroup: armGroup,
+        skinGroup: armGroup,
       });
       for (let c = -1; c <= 1; c++) {
         const cBase = palmEnd.clone().add(new THREE.Vector3(0, 0, c * 0.026 * hs));
@@ -7837,6 +8054,8 @@ export function buildCharacterRigAndMesh(
             boneA: handIdx,
             partKey: handPartKey,
             seamZone: handSeamZone,
+            sdfGroup: armGroup,
+            skinGroup: armGroup,
           },
           {
             kind: 'capsule',
@@ -7851,6 +8070,8 @@ export function buildCharacterRigAndMesh(
             boneA: handIdx,
             partKey: handPartKey,
             seamZone: handSeamZone,
+            sdfGroup: armGroup,
+            skinGroup: armGroup,
           }
         );
       }
@@ -7882,6 +8103,8 @@ export function buildCharacterRigAndMesh(
       boneA: handIdx,
       partKey: handPartKey,
       seamZone: handSeamZone,
+      sdfGroup: armGroup,
+      skinGroup: armGroup,
     });
 
     const thumbBase = wr
@@ -7906,6 +8129,8 @@ export function buildCharacterRigAndMesh(
       boneA: handIdx,
       partKey: handPartKey,
       seamZone: handSeamZone,
+      sdfGroup: armGroup,
+      skinGroup: armGroup,
     });
 
     const fanAngle = doc.fingerSpread * 0.55;
@@ -7932,6 +8157,8 @@ export function buildCharacterRigAndMesh(
         boneA: handIdx,
         partKey: handPartKey,
         seamZone: handSeamZone,
+        sdfGroup: armGroup,
+        skinGroup: armGroup,
       });
     }
   };
@@ -7985,6 +8212,7 @@ export function buildCharacterRigAndMesh(
     const loPartKey: CharacterBodyPartKey = isExtra ? 'extraLeg' : 'lowerLeg';
     const footPartKey: CharacterBodyPartKey | undefined = isExtra ? 'extraLeg' : undefined;
     const footSeamZone = isExtra ? undefined : 16;
+    const legGroup = isExtra ? (sideSign === 1 ? 7 : 8) : (sideSign === 1 ? 5 : 6);
     prims.push({
       kind: 'capsule',
       a: tupleVec(hip),
@@ -7999,6 +8227,7 @@ export function buildCharacterRigAndMesh(
       boneB: loIdx,
       boneLerp: 0.65,
       partKey: upPartKey,
+      skinGroup: legGroup,
     });
     prims.push({
       kind: 'capsule',
@@ -8014,6 +8243,7 @@ export function buildCharacterRigAndMesh(
       boneB: footIdx,
       boneLerp: 0.4,
       partKey: loPartKey,
+      skinGroup: legGroup,
     });
 
     const fs = doc.footScale;
@@ -8035,6 +8265,7 @@ export function buildCharacterRigAndMesh(
         boneA: footIdx,
         partKey: footPartKey,
         seamZone: footSeamZone,
+        skinGroup: legGroup,
       });
     } else if (doc.footStyle === 'paw') {
       prims.push({
@@ -8051,6 +8282,7 @@ export function buildCharacterRigAndMesh(
         boneA: footIdx,
         partKey: footPartKey,
         seamZone: footSeamZone,
+        skinGroup: legGroup,
       });
       for (let t = -1; t <= 1; t++) {
         prims.push({
@@ -8066,6 +8298,7 @@ export function buildCharacterRigAndMesh(
           boneA: footIdx,
           partKey: footPartKey,
           seamZone: footSeamZone,
+          skinGroup: legGroup,
         });
       }
     } else if (doc.footStyle === 'claw') {
@@ -8084,6 +8317,7 @@ export function buildCharacterRigAndMesh(
         boneA: footIdx,
         partKey: footPartKey,
         seamZone: footSeamZone,
+        skinGroup: legGroup,
       });
       for (let c = -1; c <= 1; c++) {
         prims.push({
@@ -8103,6 +8337,7 @@ export function buildCharacterRigAndMesh(
           boneA: footIdx,
           partKey: footPartKey,
           seamZone: footSeamZone,
+          skinGroup: legGroup,
         });
       }
     } else {
@@ -8120,6 +8355,7 @@ export function buildCharacterRigAndMesh(
         boneA: footIdx,
         partKey: footPartKey,
         seamZone: footSeamZone,
+        skinGroup: legGroup,
       });
     }
   };
@@ -8201,64 +8437,38 @@ export function buildCharacterRigAndMesh(
           boneA: tailBones[1].index,
         }
       );
-    } else if (doc.tailStyle === 'geckoTail') {
-      // Rolled coiled spiral gecko tail with curl-controlled elevation & coil wind
-      const coilCenterY =
-        hipY + Math.max(0.2, (neckBaseY - hipY) * 0.56 + (tailCurlVal - 0.35) * 0.18);
-      const maxCoilR = Math.max(0.18, (neckBaseY - hipY) * 0.46) * (tLen / 0.72);
-      const coilZ = -doc.hips.midRadius - maxCoilR * 0.78;
-      // Stem connecting rump cleanly into outer spiral ring
-      const spiralEntry = pivotTailPt(
-        new THREE.Vector3(0, coilCenterY - maxCoilR * 0.75, coilZ + maxCoilR * 0.45),
-        tBase
-      );
-      prims.push({
-        kind: 'capsule',
-        a: tupleVec(tBase),
-        b: tupleVec(spiralEntry),
-        startRadius: r0,
-        midRadius: r0 * 0.85,
-        endRadius: r1 * 0.92,
-        curvature: 0.1,
-        blendScale: 0.6,
-        color: tCol,
-        boneA: tailBones[0].index,
-        boneB: tailBones[1].index,
-        boneLerp: 0.6,
-      });
-
-      const steps = 11;
-      const startAngle = -Math.PI * 0.65;
-      const totalSweep =
-        Math.PI * (2.25 + Math.max(-0.4, tailCurlVal) * 1.2 + (tailTipCurlVal - 0.55) * 0.65);
-      const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= steps; i++) {
-        const f = i / steps;
-        const ang = startAngle + f * totalSweep;
-        const rad = maxCoilR * (1 - f * 0.76);
-        pts.push(
-          pivotTailPt(
-            new THREE.Vector3(0, coilCenterY + Math.sin(ang) * rad, coilZ + Math.cos(ang) * rad),
-            tBase
-          )
-        );
-      }
-      for (let i = 0; i < steps; i++) {
-        const f0 = i / steps;
-        const f1 = (i + 1) / steps;
-        const rad0 = THREE.MathUtils.lerp(r1 * 0.92, r2 * 0.85, f0);
-        const rad1 = THREE.MathUtils.lerp(r1 * 0.92, r2 * 0.85, f1);
+    } else if (doc.tailStyle === 'geckoTail' && tailSplinePts && tailSplinePts.length >= 6) {
+      // Rolled coiled spiral gecko tail following unified rump-to-spiral spline
+      const segs = tailSplinePts.length - 1;
+      for (let i = 0; i < segs; i++) {
+        const f0 = i <= 1 ? 0 : (i - 1) / Math.max(1, segs - 1);
+        const f1 = i === 0 ? 0 : i / Math.max(1, segs - 1);
+        const rad0 =
+          i === 0
+            ? r0
+            : i === 1
+              ? r0 * 0.88
+              : THREE.MathUtils.lerp(r1 * 0.92, Math.max(0.014, r2 * 0.85), f0);
+        const rad1 =
+          i === 0
+            ? r0 * 0.88
+            : THREE.MathUtils.lerp(r1 * 0.92, Math.max(0.014, r2 * 0.85), f1);
+        const boneIdxA =
+          i <= 2 ? tailBones[0].index : i <= 7 ? tailBones[1].index : tailBones[2].index;
+        const boneIdxB = i <= 2 ? tailBones[1].index : tailBones[2].index;
         prims.push({
           kind: 'capsule',
-          a: tupleVec(pts[i]),
-          b: tupleVec(pts[i + 1]),
+          a: tupleVec(tailSplinePts[i]),
+          b: tupleVec(tailSplinePts[i + 1]),
           startRadius: rad0,
           midRadius: (rad0 + rad1) * 0.5,
           endRadius: rad1,
-          curvature: 0.08,
-          blendScale: 0.35,
-          color: i > steps - 3 ? tipCol : tCol,
-          boneA: tailBones[i < 4 ? 1 : 2].index,
+          curvature: 0.06,
+          blendScale: i <= 1 ? 0.56 : 0.42,
+          color: i >= segs - 3 ? tipCol : tCol,
+          boneA: boneIdxA,
+          boneB: boneIdxB,
+          boneLerp: i <= 2 ? 0.5 : 0.35,
         });
       }
     } else if (doc.tailStyle === 'squirrelPlume' && tailSplinePts && tailSplinePts.length === 8) {
@@ -9516,6 +9726,155 @@ export function buildCharacterRigAndMesh(
   const mouthAnchorZ =
     hasMuzzle ? muzzleEndPt.z + muzzleCfg.segments[4].ry * 0.55 : baseHeadDepthZ * 0.92;
 
+  // Contour-following hourglass Belly Patch extension (chest -> tapers through neck -> widens under chin/muzzle, stopping below mouth)
+  const bellyTopReach = THREE.MathUtils.clamp(doc.bellyPatchTopReach ?? 0, 0, 1);
+  if (doc.bellyPatchEnabled && bellyTopReach > 0.02) {
+    const bellyCol = hexToRgbTuple(doc.bellyColor);
+    const bellyRx = doc.belly.midRadius * (doc.belly.squashX ?? 1.12);
+    const bellyRz = doc.belly.midRadius * (doc.belly.squashZ ?? 0.92);
+    const torsoRx = doc.torso.midRadius * (doc.torso.squashX ?? 1.24);
+    const torsoRz = doc.torso.midRadius * (doc.torso.squashZ ?? 0.86);
+    const neckRx = doc.neck.midRadius * (doc.neck.squashX ?? 1.0);
+    const neckRz = doc.neck.midRadius * (doc.neck.squashZ ?? 1.0);
+    const headRx = doc.head.midRadius * (doc.head.squashX ?? 1.0);
+    const headRz = doc.head.midRadius * (doc.head.squashZ ?? 1.04);
+    const jawRx = jawProf.midRadius * (jawProf.squashX ?? 0.94);
+    const jawRz = jawProf.midRadius * (jawProf.squashZ ?? 0.96);
+    const muzzleMaxRx = hasMuzzle
+      ? Math.max(muzzleCfg.segments[1].rx, muzzleCfg.segments[3].rx, muzzleCfg.segments[4].rx)
+      : 0;
+    const lowerFaceRx = hasMuzzle
+      ? Math.max(muzzleMaxRx * 1.04, jawRx * 0.88, headRx * 0.72)
+      : Math.max(jawRx * 0.92, headRx * 0.74);
+
+    const mouthStopMargin = isOpenMouth
+      ? Math.max(0.018, 0.028 * avgMouthPreSize * avgMouthPreOpen)
+      : Math.max(0.01, 0.014 * avgMouthPreSize);
+    const mouthStopY = mouthAnchorY - mouthStopMargin;
+
+    interface PatchNode {
+      u: number;
+      y: number;
+      z: number;
+      rx: number;
+      rz: number;
+      boneA: number;
+      boneB: number;
+    }
+
+    const bellyNodeRz = Math.max(0.045, bellyRz * 0.54);
+    const chestNodeRz = Math.max(0.04, torsoRz * 0.54);
+    const neckBaseRz = Math.max(0.036, neckRz * 0.52);
+    const neckTopRz = Math.max(0.036, neckRz * 0.52);
+    const chinRz = Math.max(0.046, jawRz * 0.66, neckRz * 0.58);
+    const muzzleUnderRz = hasMuzzle
+      ? Math.max(0.056, muzzleCfg.length * 0.62)
+      : Math.max(0.05, headRz * 0.62);
+
+    const chinY = Math.min(headBotY - jawProf.length * 0.14, mouthStopY - 0.03);
+    const upperTargetY = Math.max(chinY + 0.012, mouthStopY - 0.014);
+
+    const nodes: PatchNode[] = [
+      {
+        u: 0.0,
+        y: (spineBaseY + chestY) * 0.52,
+        z: bellyRz * 0.84 - bellyNodeRz * 0.35,
+        rx: bellyRx * 0.74 * bellyPatchWidthScale,
+        rz: bellyNodeRz,
+        boneA: spineB.index,
+        boneB: chestB.index,
+      },
+      {
+        u: 0.24,
+        y: chestY + doc.torso.length * 0.34,
+        z: torsoRz * 0.86 - chestNodeRz * 0.35,
+        rx: Math.min(bellyRx * 0.64, torsoRx * 0.56) * bellyPatchWidthScale,
+        rz: chestNodeRz,
+        boneA: chestB.index,
+        boneB: neckB.index,
+      },
+      {
+        u: 0.42,
+        y: neckBaseY + 0.005,
+        z: doc.headForwardTilt * 0.32 + neckRz * 0.88 - neckBaseRz * 0.35,
+        rx: neckRx * 0.72 * bellyPatchWidthScale,
+        rz: neckBaseRz,
+        boneA: neckB.index,
+        boneB: neckB.index,
+      },
+      {
+        u: 0.64,
+        y: neckTopY,
+        z: doc.headForwardTilt * 0.78 + neckRz * 0.88 - neckTopRz * 0.35,
+        rx: neckRx * 0.68 * bellyPatchWidthScale,
+        rz: neckTopRz,
+        boneA: neckB.index,
+        boneB: headB.index,
+      },
+      {
+        u: 0.8,
+        y: chinY,
+        z: jawEndZ + jawRz * 0.38,
+        rx: Math.max(neckRx * 0.86, lowerFaceRx * 0.78) * bellyPatchWidthScale,
+        rz: chinRz,
+        boneA: headB.index,
+        boneB: headB.index,
+      },
+      {
+        u: 1.0,
+        y: upperTargetY,
+        z: hasMuzzle ? muzzleEndPt.z - muzzleUnderRz * 0.22 : mouthAnchorZ - muzzleUnderRz * 0.28,
+        rx: Math.max(neckRx * 0.96, lowerFaceRx * 0.96) * bellyPatchWidthScale,
+        rz: muzzleUnderRz,
+        boneA: headB.index,
+        boneB: headB.index,
+      },
+    ];
+
+    const clipBlendT = THREE.MathUtils.smoothstep(bellyTopReach, 0.74, 1.0);
+    const muzzleClipSlopeZ = hasMuzzle
+      ? THREE.MathUtils.clamp(muzzleDir.y / Math.max(0.28, muzzleDir.z), -0.35, 0.35)
+      : 0;
+    const effClipMaxY =
+      bellyTopReach > 0.74
+        ? THREE.MathUtils.lerp(chinY + 0.015, mouthStopY, clipBlendT)
+        : undefined;
+
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const nA = nodes[i];
+      const nB = nodes[i + 1];
+      if (bellyTopReach <= nA.u) break;
+      const frac = THREE.MathUtils.clamp((bellyTopReach - nA.u) / Math.max(0.01, nB.u - nA.u), 0, 1);
+      const endY = THREE.MathUtils.lerp(nA.y, nB.y, frac);
+      const endZ = THREE.MathUtils.lerp(nA.z, nB.z, frac);
+      const endRx = THREE.MathUtils.lerp(nA.rx, nB.rx, frac);
+      const endRz = THREE.MathUtils.lerp(nA.rz, nB.rz, frac);
+      const avgRx = Math.max(0.015, (nA.rx + endRx) * 0.5);
+      const avgRz = Math.max(0.015, (nA.rz + endRz) * 0.5);
+      prims.push({
+        kind: 'capsule',
+        colorOnly: true,
+        a: [0, nA.y, nA.z],
+        b: [0, endY, endZ],
+        oval: [1.0, THREE.MathUtils.clamp(avgRz / avgRx, 0.35, 1.8)],
+        startRadius: nA.rx,
+        midRadius: avgRx,
+        endRadius: endRx,
+        curvature: i === 0 ? -0.06 : i >= 3 ? 0.06 : 0,
+        blendScale: 0.42,
+        color: bellyCol,
+        boneA: nA.boneA,
+        boneB: nB.boneB,
+        boneLerp: 0.5,
+        partKey: 'belly',
+        seamZone: 90,
+        paintClipMaxY: effClipMaxY,
+        paintClipRefZ: mouthAnchorZ,
+        paintClipSlopeZ: muzzleClipSlopeZ,
+      });
+    }
+  }
+
   let cachedMouthSurfHit: { point: THREE.Vector3; normal: THREE.Vector3 } | null = null;
   if (isOpenMouth && ext.beakStyle === 'none' && activeMouthPreCount > 0) {
     const preMouthEval = new SdfFieldEvaluator(prims, doc.blendSmoothness);
@@ -10416,16 +10775,36 @@ export function buildCharacterRigAndMesh(
       }
     }
 
+    const skullTopRef = Math.max(
+      headTopY + doc.head.endRadius * 0.45,
+      crownEndY + crownProf.endRadius * 0.35
+    );
     const skullOrigin = new THREE.Vector3(
       epX * 0.18,
-      THREE.MathUtils.clamp(epY, headBotY + 0.02, headTopY + doc.head.endRadius * 0.55) * 0.4 + headCenterY * 0.6,
+      THREE.MathUtils.clamp(epY, headBotY + 0.02, skullTopRef) * 0.55 + headCenterY * 0.45,
       doc.headForwardTilt - doc.head.midRadius * 0.08
     );
     const skullTarget = new THREE.Vector3(epX, epY, baseHeadDepthZ);
     const rayDir = skullTarget.clone().sub(skullOrigin).normalize();
     const fallbackOrigin = new THREE.Vector3(epX, epY, baseHeadDepthZ + 0.035);
     const bias = r * sideCfg.flatness * (1 - eyeDepthEmbedFrac * 1.35) + sideCfg.depthOffset;
-    attachFromSkullInterior(skullOrigin, rayDir, fallbackOrigin, eyeSocket, bias, 0.45);
+    const highEyeBlendFwd =
+      epY > headTopY
+        ? THREE.MathUtils.lerp(
+            0.45,
+            0.74,
+            THREE.MathUtils.clamp((epY - headTopY) / Math.max(0.08, doc.head.endRadius), 0, 1)
+          )
+        : 0.45;
+    const eyeHit = evaluator.projectOutwardFromInterior(skullOrigin, rayDir, 0.65);
+    if (eyeHit) {
+      if (epY > eyeHit.point.y + 0.008) {
+        eyeHit.point.y += (epY - eyeHit.point.y) * 0.85;
+      }
+      placeSurfaceHit(eyeHit, eyeSocket, bias, highEyeBlendFwd);
+    } else {
+      attachToHeadSurface(fallbackOrigin, rayDir, eyeSocket, bias, highEyeBlendFwd);
+    }
   });
 
   // Eyebrows (with brow spacing + independent Left / Right / Both controls + rounded end caps)
@@ -10487,23 +10866,42 @@ export function buildCharacterRigAndMesh(
       browMeshGroup.rotation.z = THREE.MathUtils.degToRad((browCfg.tiltDeg + exprTilt) * sideSign);
       browGroup.add(browMeshGroup);
 
+      const browSkullTop = Math.max(
+        headTopY + doc.head.endRadius * 0.55,
+        crownEndY + crownProf.endRadius * 0.45
+      );
       const browSkullOrigin = new THREE.Vector3(
         browX * 0.18,
-        THREE.MathUtils.clamp(browY, headBotY + 0.04, headTopY + doc.head.endRadius * 0.72) * 0.45 +
-          headCenterY * 0.55,
+        THREE.MathUtils.clamp(browY, headBotY + 0.04, browSkullTop) * 0.55 +
+          headCenterY * 0.45,
         doc.headForwardTilt - doc.head.midRadius * 0.08
       );
       const browTarget = new THREE.Vector3(browX, browY, baseHeadDepthZ);
       const browRayDir = browTarget.clone().sub(browSkullOrigin).normalize();
       const browFallbackOrigin = new THREE.Vector3(browX, browY, baseHeadDepthZ + 0.035);
-      attachFromSkullInterior(
-        browSkullOrigin,
-        browRayDir,
-        browFallbackOrigin,
-        browGroup,
-        browCfg.thickness * 0.9,
-        0.45
-      );
+      const highBrowBlendFwd =
+        browY > headTopY
+          ? THREE.MathUtils.lerp(
+              0.45,
+              0.74,
+              THREE.MathUtils.clamp((browY - headTopY) / Math.max(0.08, doc.head.endRadius), 0, 1)
+            )
+          : 0.45;
+      const browHit = evaluator.projectOutwardFromInterior(browSkullOrigin, browRayDir, 0.65);
+      if (browHit) {
+        if (browY > browHit.point.y + 0.008) {
+          browHit.point.y += (browY - browHit.point.y) * 0.85;
+        }
+        placeSurfaceHit(browHit, browGroup, browCfg.thickness * 0.9, highBrowBlendFwd);
+      } else {
+        attachToHeadSurface(
+          browFallbackOrigin,
+          browRayDir,
+          browGroup,
+          browCfg.thickness * 0.9,
+          highBrowBlendFwd
+        );
+      }
     });
   }
 
@@ -10709,23 +11107,98 @@ export function buildCharacterRigAndMesh(
       const lCornerTiltY = Math.sin(THREE.MathUtils.degToRad(asymTiltDiff * 0.5)) * 0.024;
       const rCornerTiltY = -lCornerTiltY;
 
+      const isWideLine = doc.mouthStyle === 'wideLine';
+      const muzzleFrontHalfW = hasMuzzle
+        ? Math.max(muzzleCfg.segments[3].rx, muzzleCfg.segments[4].rx, 0.082) * 1.04
+        : doc.head.midRadius * (doc.head.squashX ?? 1.0) * 0.72;
+      const closedBaseW = isWideLine ? muzzleFrontHalfW : 0.048;
+      const needsSurfaceWrap = isWideLine || Math.max(lW, rW) > 1.22;
+
+      const rayOrigin = new THREE.Vector3(0, mouthAnchorY, mouthAnchorZ + tipSkinPad);
+      const mouthRefProj = evaluator.projectPointToSurface(
+        rayOrigin,
+        new THREE.Vector3(0, -0.08, 1).normalize(),
+        20
+      );
+      placeSurfaceHit(mouthRefProj, mouthGroup, 0.003 + avgOffsetZ, 0.14);
+      const curveHolder = new THREE.Group();
+      curveHolder.rotation.x = manualTilt;
+      mouthGroup.add(curveHolder);
+      mouthGroup.updateMatrixWorld(true);
+      curveHolder.updateMatrixWorld(true);
+      const holderWorldMat = curveHolder.matrixWorld.clone();
+      const holderWorldInv = holderWorldMat.clone().invert();
+
+      let interiorCore = mouthRefProj.point
+        .clone()
+        .addScaledVector(mouthRefProj.normal, -(hasMuzzle ? Math.min(muzzleCfg.length * 0.55, 0.065) : doc.head.midRadius * 0.45));
+      if (evaluator.evaluate(interiorCore.x, interiorCore.y, interiorCore.z) >= -0.004) {
+        interiorCore = new THREE.Vector3(0, headCenterY, doc.headForwardTilt);
+      }
+
+      const wrapLocalCurvePts = (ctrlPts: THREE.Vector3[]): THREE.Vector3[] => {
+        if (!needsSurfaceWrap || ctrlPts.length < 2) return ctrlPts;
+        const curve = new THREE.CatmullRomCurve3(ctrlPts, false, 'centripetal', 0.45);
+        const samples = 15;
+        const wrapped: THREE.Vector3[] = [];
+        const cheekCenterZ = doc.headForwardTilt + (doc.head.squashZ ?? 1.04) * doc.head.midRadius * 0.15;
+        for (let i = 0; i <= samples; i++) {
+          const lp = curve.getPoint(i / samples);
+          // When mouth extends past front muzzle half-width, gently sweep Z back toward jaw/cheek sides
+          const sideFrac = THREE.MathUtils.clamp(
+            (Math.abs(lp.x) - muzzleFrontHalfW * 0.55) / Math.max(0.06, muzzleFrontHalfW * 1.4),
+            0,
+            1
+          );
+          const curvedLp = lp.clone();
+          curvedLp.z -= sideFrac * sideFrac * (hasMuzzle ? Math.max(0.06, muzzleCfg.length * 0.72) : doc.head.midRadius * 0.48);
+          const wp = curvedLp.applyMatrix4(holderWorldMat);
+          const shiftedOrigin = new THREE.Vector3(
+            interiorCore.x + lp.x * 0.12,
+            THREE.MathUtils.lerp(interiorCore.y, wp.y, 0.35),
+            THREE.MathUtils.lerp(interiorCore.z, cheekCenterZ, sideFrac * 0.85)
+          );
+          const rayStart =
+            evaluator.evaluate(shiftedOrigin.x, shiftedOrigin.y, shiftedOrigin.z) < -0.004
+              ? shiftedOrigin
+              : interiorCore;
+          const outDir = wp.clone().sub(rayStart).normalize();
+          const hit = evaluator.projectOutwardFromInterior(rayStart, outDir, 0.65);
+          if (hit) {
+            const surfWorld = hit.point.clone().addScaledVector(hit.normal, 0.0028 + avgOffsetZ);
+            wrapped.push(surfWorld.applyMatrix4(holderWorldInv));
+          } else {
+            const fallbackHit = evaluator.projectPointToSurface(
+              wp.clone().addScaledVector(outDir, 0.12),
+              outDir,
+              18
+            );
+            const surfWorld = fallbackHit.point
+              .clone()
+              .addScaledVector(fallbackHit.normal, 0.0028 + avgOffsetZ);
+            wrapped.push(surfWorld.applyMatrix4(holderWorldInv));
+          }
+        }
+        return wrapped;
+      };
+
       if (doc.mouthStyle === 'catW') {
         // Cute :3 bunny / kitty double-U mouth (Right = -X, Left = +X)
         if (rightMouth.enabled) {
-          const rPts = [
+          const rPts = wrapLocalCurvePts([
             new THREE.Vector3(-0.046 * rS * rW, 0.012 * rS + rDy + rCornerTiltY, -0.005 + rDz),
             new THREE.Vector3(-0.023 * rS * rW, -0.012 * rS + rDy * 0.5, 0.006 + rDz * 0.5),
             new THREE.Vector3(0, 0.005 * ms, 0.008),
-          ];
-          mouthGroup.add(createRoundedCurveMesh(rPts, 0.0072 * rS, rightMat, 10));
+          ]);
+          curveHolder.add(createRoundedCurveMesh(rPts, 0.0072 * rS, rightMat, needsSurfaceWrap ? 18 : 10));
         }
         if (leftMouth.enabled) {
-          const lPts = [
+          const lPts = wrapLocalCurvePts([
             new THREE.Vector3(0, 0.005 * ms, 0.008),
             new THREE.Vector3(0.023 * lS * lW, -0.012 * lS + lDy * 0.5, 0.006 + lDz * 0.5),
             new THREE.Vector3(0.046 * lS * lW, 0.012 * lS + lDy + lCornerTiltY, -0.005 + lDz),
-          ];
-          mouthGroup.add(createRoundedCurveMesh(lPts, 0.0072 * lS, leftMat, 10));
+          ]);
+          curveHolder.add(createRoundedCurveMesh(lPts, 0.0072 * lS, leftMat, needsSurfaceWrap ? 18 : 10));
         }
       } else {
         const rightEndPt =
@@ -10733,37 +11206,53 @@ export function buildCharacterRigAndMesh(
             ? new THREE.Vector3(-0.042 * rS * rW, 0.004 * rS + rDy + rCornerTiltY, rDz)
             : doc.mouthStyle === 'frown'
               ? new THREE.Vector3(-0.044 * rS * rW, -0.012 * rS + rDy + rCornerTiltY, -0.005 * rS + rDz)
-              : new THREE.Vector3(-0.048 * rS * rW, 0.016 * rS + rDy + rCornerTiltY, -0.006 * rS + rDz);
+              : isWideLine
+                ? new THREE.Vector3(-closedBaseW * rS * rW, 0.011 * rS + rDy + rCornerTiltY, rDz)
+                : new THREE.Vector3(-0.048 * rS * rW, 0.016 * rS + rDy + rCornerTiltY, -0.006 * rS + rDz);
         const centerPt =
           doc.mouthStyle === 'smirk'
             ? new THREE.Vector3(0, -0.005 * ms, 0.008 * ms)
             : doc.mouthStyle === 'frown'
               ? new THREE.Vector3(0, 0.012 * ms, 0.008 * ms)
-              : new THREE.Vector3(0, -0.014 * ms, 0.008 * ms);
+              : isWideLine
+                ? new THREE.Vector3(0, -0.005 * ms, 0.004 * ms)
+                : new THREE.Vector3(0, -0.014 * ms, 0.008 * ms);
         const leftEndPt =
           doc.mouthStyle === 'smirk'
             ? new THREE.Vector3(0.045 * lS * lW, 0.018 * lS + lDy + lCornerTiltY, -0.004 * lS + lDz)
             : doc.mouthStyle === 'frown'
               ? new THREE.Vector3(0.044 * lS * lW, -0.012 * lS + lDy + lCornerTiltY, -0.005 * lS + lDz)
-              : new THREE.Vector3(0.048 * lS * lW, 0.016 * lS + lDy + lCornerTiltY, -0.006 * lS + lDz);
+              : isWideLine
+                ? new THREE.Vector3(closedBaseW * lS * lW, 0.011 * lS + lDy + lCornerTiltY, lDz)
+                : new THREE.Vector3(0.048 * lS * lW, 0.016 * lS + lDy + lCornerTiltY, -0.006 * lS + lDz);
+
+        const tubeRadius = (isWideLine ? 0.0068 : 0.0082) * ms;
+        const tubeSegs = needsSurfaceWrap ? 26 : 14;
 
         if (leftMouth.enabled && rightMouth.enabled && leftMouth.color === rightMouth.color) {
-          mouthGroup.add(
-            createRoundedCurveMesh([rightEndPt, centerPt, leftEndPt], 0.0082 * ms, leftMat, 14)
-          );
+          const pts = isWideLine
+            ? wrapLocalCurvePts([
+                rightEndPt,
+                new THREE.Vector3(rightEndPt.x * 0.52, -0.003 * rS + rDy * 0.4, rightEndPt.z * 0.4),
+                centerPt,
+                new THREE.Vector3(leftEndPt.x * 0.52, -0.003 * lS + lDy * 0.4, leftEndPt.z * 0.4),
+                leftEndPt,
+              ])
+            : wrapLocalCurvePts([rightEndPt, centerPt, leftEndPt]);
+          curveHolder.add(createRoundedCurveMesh(pts, tubeRadius, leftMat, tubeSegs));
         } else {
           if (rightMouth.enabled) {
             const rMid = rightEndPt.clone().lerp(centerPt, 0.5);
             rMid.y = (rightEndPt.y + centerPt.y) * 0.5 - 0.003 * rS;
-            mouthGroup.add(
-              createRoundedCurveMesh([rightEndPt, rMid, centerPt], 0.0082 * rS, rightMat, 10)
+            curveHolder.add(
+              createRoundedCurveMesh(wrapLocalCurvePts([rightEndPt, rMid, centerPt]), (isWideLine ? 0.0068 : 0.0082) * rS, rightMat, needsSurfaceWrap ? 18 : 10)
             );
           }
           if (leftMouth.enabled) {
             const lMid = centerPt.clone().lerp(leftEndPt, 0.5);
             lMid.y = (centerPt.y + leftEndPt.y) * 0.5 - 0.003 * lS;
-            mouthGroup.add(
-              createRoundedCurveMesh([centerPt, lMid, leftEndPt], 0.0082 * lS, leftMat, 10)
+            curveHolder.add(
+              createRoundedCurveMesh(wrapLocalCurvePts([centerPt, lMid, leftEndPt]), (isWideLine ? 0.0068 : 0.0082) * lS, leftMat, needsSurfaceWrap ? 18 : 10)
             );
           }
         }
@@ -10774,25 +11263,16 @@ export function buildCharacterRigAndMesh(
             const fang = new THREE.Mesh(new THREE.ConeGeometry(0.009 * rS, 0.026 * rS, 8), fangMat);
             fang.rotation.x = Math.PI;
             fang.position.set(-0.026 * rS * rW, 0.002 * rS + rDy * 0.6 + rCornerTiltY * 0.5, 0.005 * rS + rDz * 0.6);
-            mouthGroup.add(fang);
+            curveHolder.add(fang);
           }
           if (leftMouth.enabled) {
             const fang = new THREE.Mesh(new THREE.ConeGeometry(0.009 * lS, 0.026 * lS, 8), fangMat);
             fang.rotation.x = Math.PI;
             fang.position.set(0.026 * lS * lW, 0.002 * lS + lDy * 0.6 + lCornerTiltY * 0.5, 0.005 * lS + lDz * 0.6);
-            mouthGroup.add(fang);
+            curveHolder.add(fang);
           }
         }
       }
-      mouthGroup.rotation.x = manualTilt;
-      const rayOrigin = new THREE.Vector3(0, mouthAnchorY, mouthAnchorZ + tipSkinPad);
-      attachToHeadSurface(
-        rayOrigin,
-        new THREE.Vector3(0, -0.08, 1).normalize(),
-        mouthGroup,
-        0.003 + avgOffsetZ,
-        0.14
-      );
     }
   }
 
@@ -10852,7 +11332,13 @@ export function buildCharacterRigAndMesh(
       mouthHalfWidth:
         doc.mouthStyle === 'none'
           ? 0.032 * (measuredHeadRx / 0.19)
-          : 0.048 * mouthAvgSize * mouthAvgWidth,
+          : (doc.mouthStyle === 'wideLine'
+              ? (hasMuzzle
+                  ? Math.max(muzzleCfg.segments[3].rx, muzzleCfg.segments[4].rx, 0.082) * 1.04
+                  : measuredHeadRx * 0.72)
+              : 0.048) *
+            mouthAvgSize *
+            mouthAvgWidth,
       mouthHalfHeight:
         doc.mouthStyle === 'none'
           ? 0.01 * (measuredHeadRx / 0.19)
@@ -10951,7 +11437,8 @@ export function buildCharacterRigAndMesh(
     for (let i = 0; i < prims.length; i++) {
       const p = prims[i];
       if (p.op === 'sub' || p.kind !== 'capsule' || !p.partKey || p.partKey === 'muzzle') continue;
-      // Skip tiny secondary tail spikes/fins or shoulder bridge to keep guides clean
+      // Skip tiny secondary tail spikes/fins, deltoid socket blend, or shoulder bridge to keep guides clean
+      if (p.seamZone === 14) continue;
       if (p.partKey === 'torso' && Math.abs(p.a[0] - p.b[0]) > 0.05) continue;
       const ax = p.b[0] - p.a[0];
       const ay = p.b[1] - p.a[1];
@@ -10994,6 +11481,108 @@ export function buildCharacterRigAndMesh(
     seamZones: mcResult.seamZones,
     seamGaps: mcResult.seamGaps,
     segmentGuides,
+  };
+}
+
+export function computeCharacterMakerArmSpreadAngles(
+  doc: CharacterMakerDoc,
+  baseDefaults: CustomRigSettings
+): {
+  armRelaxAngle: number;
+  idleArmSpreadAngle: number;
+  armSpreadAngle: number;
+} {
+  const clampedSpread = THREE.MathUtils.clamp(doc.armSpreadDeg ?? 32, -35, 72);
+  const spreadRad = THREE.MathUtils.degToRad(clampedSpread);
+  const isBird = doc.handStyle === 'birdWing';
+  const bindAngleFromDown = isBird
+    ? THREE.MathUtils.radToDeg(
+        Math.atan2(Math.cos(spreadRad), Math.sin(spreadRad) * 0.32)
+      )
+    : 90 - clampedSpread;
+
+  const bellyHalfW =
+    Math.max(
+      doc.belly.startRadius,
+      doc.belly.midRadius,
+      doc.belly.endRadius,
+      doc.torso.midRadius * 0.95
+    ) * Math.max(1, doc.belly.squashX ?? 1.12);
+  const armR = Math.max(doc.upperArm.midRadius, doc.lowerArm.midRadius);
+  const armDrop = Math.max(0.24, doc.upperArm.length + doc.lowerArm.length * 0.55);
+  const overhang = Math.max(0, bellyHalfW + armR * 0.55 - doc.shoulderWidth);
+  const torsoClearanceDeg =
+    overhang > 0.005
+      ? THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.atan2(overhang, armDrop)), 0, 26)
+      : 0;
+
+  const userSpreadDelta = 34 - clampedSpread;
+  const desiredAnimAngleFromDown = THREE.MathUtils.clamp(
+    8 + torsoClearanceDeg + userSpreadDelta,
+    2,
+    115
+  );
+
+  const armRelaxAngle = baseDefaults.armRelaxAngle;
+  const currentRelaxedAngle = bindAngleFromDown - armRelaxAngle;
+  const spreadOffsetDeg = THREE.MathUtils.clamp(
+    Math.round(desiredAnimAngleFromDown - currentRelaxedAngle),
+    -18,
+    85
+  );
+
+  return {
+    armRelaxAngle,
+    idleArmSpreadAngle: spreadOffsetDeg,
+    armSpreadAngle: spreadOffsetDeg,
+  };
+}
+
+export function computeCharacterMakerRigSettings(
+  doc: CharacterMakerDoc,
+  baseDefaults: CustomRigSettings,
+  existingRig?: CustomRigSettings,
+  syncArmFromDoc = true
+): CustomRigSettings {
+  const armAngles = computeCharacterMakerArmSpreadAngles(doc, baseDefaults);
+  if (!existingRig) {
+    return {
+      ...baseDefaults,
+      boneMap: { ...baseDefaults.boneMap },
+      armRelaxAngle: armAngles.armRelaxAngle,
+      armRelaxAutoVersion: 3,
+      idleArmSpreadAngle: armAngles.idleArmSpreadAngle,
+      armSpreadAngle: armAngles.armSpreadAngle,
+    };
+  }
+
+  const upgradeLegacyArmRelax =
+    !existingRig.armRelaxAutoVersion &&
+    existingRig.armRelaxAngle === 0 &&
+    baseDefaults.armRelaxAngle >= 15;
+  const isLegacyZeroSpread =
+    (existingRig.armRelaxAutoVersion ?? 0) < 3 &&
+    Math.abs(existingRig.idleArmSpreadAngle ?? 0) < 0.5 &&
+    Math.abs(existingRig.armSpreadAngle ?? 0) < 0.5;
+
+  const applyDocArms = syncArmFromDoc || isLegacyZeroSpread || upgradeLegacyArmRelax;
+
+  return {
+    ...baseDefaults,
+    ...existingRig,
+    boneMap: { ...baseDefaults.boneMap },
+    armRelaxAngle: applyDocArms
+      ? armAngles.armRelaxAngle
+      : (existingRig.armRelaxAngle ?? baseDefaults.armRelaxAngle),
+    armRelaxAutoVersion: applyDocArms
+      ? 3
+      : (existingRig.armRelaxAutoVersion ?? baseDefaults.armRelaxAutoVersion ?? 2),
+    idleArmSpreadAngle: applyDocArms
+      ? armAngles.idleArmSpreadAngle
+      : (existingRig.idleArmSpreadAngle ?? 0),
+    armSpreadAngle: applyDocArms
+      ? armAngles.armSpreadAngle
+      : (existingRig.armSpreadAngle ?? 0),
   };
 }
 

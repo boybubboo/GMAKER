@@ -47,6 +47,7 @@ import {
   createDefaultHeadJaw,
   createDefaultSpikesConfig,
   createDefaultSurfaceCoat,
+  computeCharacterMakerRigSettings,
   createFurArchetypePreset,
   createHairPresetConfig,
   createMuzzlePreset,
@@ -388,6 +389,7 @@ const MOUTH_OPTIONS: { id: CharacterMouthStyle; label: string }[] = [
   { id: 'openSurprised', label: 'Open Surprised' },
   { id: 'openWorried', label: 'Open Worried' },
   { id: 'smile', label: 'Smile Line' },
+  { id: 'wideLine', label: 'Wide Line' },
   { id: 'smirk', label: 'Smirk' },
   { id: 'frown', label: 'Frown' },
   { id: 'catW', label: 'Cat / Bunny :3' },
@@ -1394,19 +1396,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         ? store.customAssets.find((a) => a.id === editingAssetId)
         : undefined;
       const savedRig = savedAsset?.rigSettings;
-      const rigSettings = savedRig
-        ? {
-            ...baseDefaults,
-            ...savedRig,
-            boneMap: baseDefaults.boneMap,
-            armRelaxAngle:
-              !savedRig.armRelaxAutoVersion &&
-              savedRig.armRelaxAngle === 0 &&
-              baseDefaults.armRelaxAngle >= 15
-                ? baseDefaults.armRelaxAngle
-                : savedRig.armRelaxAngle,
-          }
-        : baseDefaults;
+      const docSpreadChanged = savedAsset?.characterRecipe
+        ? savedAsset.characterRecipe.armSpreadDeg !== doc.armSpreadDeg
+        : true;
+      const rigSettings = computeCharacterMakerRigSettings(
+        doc,
+        baseDefaults,
+        savedRig,
+        docSpreadChanged
+      );
       const rigCtrl = new ProceduralRigController(
         st.charHolder,
         built.root,
@@ -1772,8 +1770,22 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         ...doc,
         vertexPaintStrokes: strokesToSave,
       };
-      const { buffer } = await buildAndExportCharacterDocToGlb(docToSave, 54);
+      const { buffer, built } = await buildAndExportCharacterDocToGlb(docToSave, 54);
       const targetId = opts?.asCopy ? undefined : editingAssetId ?? undefined;
+      const existingAsset = targetId
+        ? store.customAssets.find((a) => a.id === targetId)
+        : undefined;
+      const saveInfo = inspectModelSkeleton(built.root);
+      const saveBaseDefaults = createDefaultRigSettings(saveInfo, false);
+      const docSpreadChanged = existingAsset?.characterRecipe
+        ? existingAsset.characterRecipe.armSpreadDeg !== docToSave.armSpreadDeg
+        : true;
+      const rigSettingsToSave = computeCharacterMakerRigSettings(
+        docToSave,
+        saveBaseDefaults,
+        existingAsset?.rigSettings,
+        docSpreadChanged
+      );
       const meta = await store.saveGeneratedAsset({
         existingAssetId: targetId,
         name: cleanName,
@@ -1781,6 +1793,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         buffer,
         characterRecipe: docToSave,
         vertexPaintStrokes: strokesToSave,
+        rigSettings: rigSettingsToSave,
         keepMetricScale: true,
       });
       setEditingAssetId(meta.id);
@@ -2978,6 +2991,77 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                     </div>
                   )}
 
+                  {/* Sculpted Brow Ridges (when Head/Crown/Jaw active) */}
+                  {(activePart === 'head' || activePart === 'headCrown' || activePart === 'headJaw') && (
+                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-extrabold">Sculpted Brow Ridges</div>
+                          <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                            Arches over eyes tapering smoothly into nose bridge &amp; cheeks
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={doc.browRidgeEnabled ?? false}
+                          onChange={(e) =>
+                            updateDoc((d) => ({ ...d, browRidgeEnabled: e.target.checked }), true)
+                          }
+                          className="accent-[#7C5CFF]"
+                        />
+                      </div>
+                      {doc.browRidgeEnabled && (
+                        <>
+                          {renderSliderRow(
+                            'Ridge Size (Arch Scale)',
+                            doc.browRidgeSize ?? 1.0,
+                            0.5,
+                            2.2,
+                            0.05,
+                            (val) => updateDoc((d) => ({ ...d, browRidgeSize: val })),
+                            '×'
+                          )}
+                          {renderSliderRow(
+                            'Ridge Depth (Forward Over Eye)',
+                            doc.browRidgeDepth ?? 1.0,
+                            0.2,
+                            2.4,
+                            0.05,
+                            (val) => updateDoc((d) => ({ ...d, browRidgeDepth: val })),
+                            '×'
+                          )}
+                          {renderSliderRow(
+                            'Vertical Position (Down ↔ Up)',
+                            doc.browRidgePosY ?? 0,
+                            -0.04,
+                            0.05,
+                            0.002,
+                            (val) => updateDoc((d) => ({ ...d, browRidgePosY: val })),
+                            'm'
+                          )}
+                          {renderSliderRow(
+                            'Ridge Thickness (Fleshy Roll)',
+                            doc.browRidgeThickness ?? 1.0,
+                            0.4,
+                            2.4,
+                            0.05,
+                            (val) => updateDoc((d) => ({ ...d, browRidgeThickness: val })),
+                            '×'
+                          )}
+                          {renderSliderRow(
+                            'Ridge Span (Nose ↔ Cheek)',
+                            doc.browRidgeSpan ?? 1.0,
+                            0.6,
+                            1.6,
+                            0.05,
+                            (val) => updateDoc((d) => ({ ...d, browRidgeSpan: val })),
+                            '×'
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   {/* Stance & Belly Patch */}
                   <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
                     <div className="flex items-center justify-between">
@@ -3010,15 +3094,20 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                       (val) => updateDoc((d) => ({ ...d, legStanceWidth: val })),
                       'm'
                     )}
-                    {renderSliderRow(
-                      'Arm Bind Pose Angle',
-                      doc.armSpreadDeg,
-                      -30,
-                      68,
-                      1,
-                      (val) => updateDoc((d) => ({ ...d, armSpreadDeg: val })),
-                      '°'
-                    )}
+                    <div className="space-y-1">
+                      {renderSliderRow(
+                        'Arm Angle (Outward ↔ Down)',
+                        doc.armSpreadDeg,
+                        -30,
+                        68,
+                        1,
+                        (val) => updateDoc((d) => ({ ...d, armSpreadDeg: val })),
+                        '°'
+                      )}
+                      <p className="text-[10px] leading-snug text-slate-500 dark:text-[#8D95AA]">
+                        Pivots arms at shoulders &amp; saves into Idle, Walk, Run &amp; in-game.
+                      </p>
+                    </div>
                     <label className="flex items-center justify-between text-xs font-bold pt-1">
                       <span>Creature Belly Patch</span>
                       <input
@@ -3030,10 +3119,30 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                         className="accent-[#7C5CFF]"
                       />
                     </label>
-                    {doc.bellyPatchEnabled &&
-                      renderColorRow('Belly Patch Color', doc.bellyColor, (hex) =>
-                        updateDoc((d) => ({ ...d, bellyColor: hex }))
-                      )}
+                    {doc.bellyPatchEnabled && (
+                      <>
+                        {renderColorRow('Belly Patch Color', doc.bellyColor, (hex) =>
+                          updateDoc((d) => ({ ...d, bellyColor: hex }))
+                        )}
+                        {renderSliderRow(
+                          'Belly Top Reach (Chest → Mouth)',
+                          doc.bellyPatchTopReach ?? 0,
+                          0,
+                          1,
+                          0.02,
+                          (val) => updateDoc((d) => ({ ...d, bellyPatchTopReach: val }))
+                        )}
+                        {renderSliderRow(
+                          'Belly Patch Width',
+                          doc.bellyPatchWidth ?? 1.0,
+                          0.45,
+                          1.65,
+                          0.05,
+                          (val) => updateDoc((d) => ({ ...d, bellyPatchWidth: val })),
+                          '×'
+                        )}
+                      </>
+                    )}
                   </div>
                 </>
               )}
@@ -6300,8 +6409,8 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                     {renderSliderRow(
                       'Vertical Eye Placement',
                       activeEyeSide.height,
-                      -0.05,
-                      0.11,
+                      -0.08,
+                      0.24,
                       0.004,
                       (val) => patchEyeSide({ height: val })
                     )}
@@ -6537,6 +6646,75 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           0.002,
                           (val) => updateDoc((d) => ({ ...d, cheekPosZ: val })),
                           'm'
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* Sculpted Brow Ridges */}
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-xs font-extrabold">Sculpted Brow Ridges</div>
+                        <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                          Fleshy brow hood arches tapering smoothly into nose bridge &amp; cheeks
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={doc.browRidgeEnabled ?? false}
+                        onChange={(e) =>
+                          updateDoc((d) => ({ ...d, browRidgeEnabled: e.target.checked }), true)
+                        }
+                        className="accent-[#7C5CFF]"
+                      />
+                    </div>
+                    {doc.browRidgeEnabled && (
+                      <>
+                        {renderSliderRow(
+                          'Ridge Size (Arch Scale)',
+                          doc.browRidgeSize ?? 1.0,
+                          0.5,
+                          2.2,
+                          0.05,
+                          (val) => updateDoc((d) => ({ ...d, browRidgeSize: val })),
+                          '×'
+                        )}
+                        {renderSliderRow(
+                          'Ridge Depth (Forward Over Eye)',
+                          doc.browRidgeDepth ?? 1.0,
+                          0.2,
+                          2.4,
+                          0.05,
+                          (val) => updateDoc((d) => ({ ...d, browRidgeDepth: val })),
+                          '×'
+                        )}
+                        {renderSliderRow(
+                          'Vertical Position (Down ↔ Up)',
+                          doc.browRidgePosY ?? 0,
+                          -0.04,
+                          0.05,
+                          0.002,
+                          (val) => updateDoc((d) => ({ ...d, browRidgePosY: val })),
+                          'm'
+                        )}
+                        {renderSliderRow(
+                          'Ridge Thickness (Fleshy Roll)',
+                          doc.browRidgeThickness ?? 1.0,
+                          0.4,
+                          2.4,
+                          0.05,
+                          (val) => updateDoc((d) => ({ ...d, browRidgeThickness: val })),
+                          '×'
+                        )}
+                        {renderSliderRow(
+                          'Ridge Span (Nose ↔ Cheek)',
+                          doc.browRidgeSpan ?? 1.0,
+                          0.6,
+                          1.6,
+                          0.05,
+                          (val) => updateDoc((d) => ({ ...d, browRidgeSpan: val })),
+                          '×'
                         )}
                       </>
                     )}
@@ -6933,7 +7111,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           'Mouth Width Scale',
                           activeMouthSide.widthScale,
                           0.5,
-                          1.8,
+                          3.8,
                           0.05,
                           (val) => patchMouthSide({ widthScale: val }),
                           '×'

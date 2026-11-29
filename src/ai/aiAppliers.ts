@@ -1592,8 +1592,20 @@ export function sanitizeCharacterMakerResult(
       typeof raw.bellyPatchEnabled === 'boolean'
         ? raw.bellyPatchEnabled
         : base.bellyPatchEnabled,
+    bellyPatchTopReach: num(raw.bellyPatchTopReach, base.bellyPatchTopReach ?? 0, 0, 1),
+    bellyPatchWidth: num(raw.bellyPatchWidth, base.bellyPatchWidth ?? 1.0, 0.45, 1.65),
     bellyColor: hexColor(raw.bellyColor, base.bellyColor),
     extremityTipColor,
+    browRidgeEnabled:
+      typeof raw.browRidgeEnabled === 'boolean'
+        ? raw.browRidgeEnabled
+        : base.browRidgeEnabled ?? false,
+    browRidgeSize: num(raw.browRidgeSize, base.browRidgeSize ?? 1.0, 0.4, 2.4),
+    browRidgeDepth: num(raw.browRidgeDepth, base.browRidgeDepth ?? 1.0, 0.2, 2.5),
+    browRidgePosY: num(raw.browRidgePosY, base.browRidgePosY ?? 0.0, -0.06, 0.06),
+    browRidgeThickness: num(raw.browRidgeThickness, base.browRidgeThickness ?? 1.0, 0.4, 2.4),
+    browRidgeSpan: num(raw.browRidgeSpan, base.browRidgeSpan ?? 1.0, 0.5, 1.8),
+    browRidgeColor: hexColor(raw.browRidgeColor, base.browRidgeColor || headColor || base.head.color),
     snoutLength: normalizedSnoutLength,
     snoutWidth: normalizedSnoutWidth,
     snoutColor: snoutColorResolved,
@@ -1760,6 +1772,7 @@ export function sanitizeCharacterMakerResult(
         [
           'none',
           'smile',
+          'wideLine',
           'smirk',
           'frown',
           'catW',

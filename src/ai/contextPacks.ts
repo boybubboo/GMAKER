@@ -679,7 +679,11 @@ ARCHETYPE PLAYBOOK:
   },
   "irisColor": "#RRGGBB",
   "eyebrowExpression": "neutral" | "determined" | "friendly" | "surprised" | "sly",
-  "mouthStyle": "none" | "smile" | "smirk" | "frown" | "catW" | "fangs" | "openSmile" | "openSurprised" | "openWorried" | "openGrin" | "beak",
+  "browRidgeEnabled": boolean,
+  "browRidgeSize": number (0.5..2.2, default 1.0),
+  "browRidgeDepth": number (0.2..2.4, default 1.0),
+  "browRidgeThickness": number (0.4..2.4, default 1.0),
+  "mouthStyle": "none" | "smile" | "wideLine" | "smirk" | "frown" | "catW" | "fangs" | "openSmile" | "openSurprised" | "openWorried" | "openGrin" | "beak",
   "surfaceCoatMode": "none" | "furShort" | "furLong" | "furClumped" | "scalesFish" | "scalesDragon" | "scalesHex",
   "addons": {
     "eyewear": "none" | "roundGlasses" | "goggles" | "cyberVisor" | "monocle",
